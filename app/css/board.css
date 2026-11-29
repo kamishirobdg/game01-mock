@@ -460,6 +460,25 @@ html[data-board] #app .grid {
   .panel.excl .sgroup.oraface > .oracle > .orc.orfx .fxcond { display:inline-flex; align-items:center; gap:1px; }
   .panel.excl .sgroup.oraface > .oracle > .orc.orfx svg.ic { width:16px; height:16px; }
 
+  /* 26. 質感の仕上げ（O-57 第 2 段・2026-11-29）：絵を敷いたあとも平らだった所に、同じ素材（甲殻）と縁の光を足す。色・配置・記号は変えない
+     盤の外枠＝甲殻の縁（::after を縁の幅だけ残して切り抜く）／パネル 3 枚（進化トラック・器官の場・形質）＝暗いガラスの板＋上の縁の光＋見出しの札／
+     トラックの名前の台・ラウンドの列・恩寵と神託の帯＝甲殻の模様／淘汰の見出しの札 */
+  .col.shared::after { content:''; position:absolute; inset:-10px; z-index:0; border-radius:30px; padding:9px; pointer-events:none; box-sizing:border-box;
+    background:url(board/tex_chitin.webp) 0 0 / 220px 220px, linear-gradient(180deg, #44564d, #1b2925 30%, #101b18 70%, #26332d);
+    background-blend-mode:soft-light, normal; border:1px solid rgba(232,207,122,.5);
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  :is(.panel.tracksp, .panel.ofieldp, .panel:has(> .tgrid)) { background:linear-gradient(rgba(8,20,24,.5), rgba(8,20,24,.5)), url(board/tex_chitin.webp) 0 0 / 260px 260px, linear-gradient(180deg, rgba(14,34,40,.62), rgba(6,16,20,.56)); background-blend-mode:normal, soft-light, normal;
+    border:1px solid rgba(127,216,176,.32); box-shadow:inset 0 1px 0 rgba(200,255,230,.16), inset 0 0 0 1px rgba(0,0,0,.35), inset 0 22px 40px -24px rgba(127,216,176,.22), 0 6px 16px rgba(0,0,0,.45); }
+  :is(.panel.ofieldp, .panel:has(> .tgrid)) > h3 { left:14px; top:6px; padding:2px 14px 3px; border-radius:999px; line-height:1.25; background:url(board/tex_chitin.webp) 0 0 / 120px 120px, linear-gradient(180deg, rgba(20,44,46,.95), rgba(8,20,22,.95)); background-blend-mode:soft-light, normal;
+    border:1px solid currentColor; box-shadow:0 0 10px -2px currentColor, inset 0 1px 0 rgba(255,255,255,.12); }
+  .lane .lane-lbl { background-image:url(board/tex_chitin.webp), linear-gradient(180deg, color-mix(in srgb, var(--trk) 66%, #000), color-mix(in srgb, var(--trk) 46%, #000)); background-size:140px 140px, auto; background-blend-mode:soft-light, normal;
+    box-shadow:inset 0 1.5px 0 color-mix(in srgb, var(--trk) 60%, #fff), inset 0 -2px 6px rgba(0,0,0,.4); }
+  .lane .lane-lbl b { text-shadow:0 1px 2px rgba(0,0,0,.7), 0 0 10px rgba(0,0,0,.35); }
+  .rtrack { background:url(board/tex_chitin.webp) 0 0 / 120px 120px, rgba(6,14,22,.72); background-blend-mode:soft-light, normal; box-shadow:inset 0 1px 0 rgba(232,207,122,.22), 0 3px 10px rgba(0,0,0,.45); }
+  .panel.excl .sgroup:has(> .slot.locked) > .glabel { background:linear-gradient(rgba(4,10,12,.55), rgba(4,10,12,.55)), url(board/tex_chitin.webp) 0 0 / 140px 140px, rgba(0,0,0,.42); background-blend-mode:normal, soft-light, normal; }
+  .panel.excl .sgroup:has(> [data-slot="MB"]) > h4 { padding:1px 12px 2px; border-radius:999px; line-height:1.25; background:url(board/tex_chitin.webp) 0 0 / 120px 120px, linear-gradient(180deg, rgba(60,26,20,.95), rgba(26,12,10,.95)); background-blend-mode:soft-light, normal;
+    border:1px solid rgba(238,138,116,.7); box-shadow:0 0 10px -2px rgba(238,138,116,.6); }
+
   /* 7. 盤の下：個人ボード・他の人・ログを横に並べる */
   .col.me { display:grid; grid-template-columns:minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap:12px; align-items:start; }
   .col.me > .panel { margin:0; }
