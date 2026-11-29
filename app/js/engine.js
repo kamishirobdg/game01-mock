@@ -30,6 +30,7 @@
     const rules = G.RULESETS[opts.rules] ? opts.rules : 'v1';
     const st = {
       version: 1,
+      preAll: opts.preAll !== 0 && opts.preAll !== false, // 2026-11-30（ユーザー指摘）：ラウンド頭の収入時の選択（遺伝記憶の購入・利回りの選択など）は全員が手番順に済ませてから最初の手番に入る。前の版の保存（meta.preAll＝0）は前の決まり（本人の手番で解決）のまま再生する
       seed: opts.seed | 0, rngState: opts.seed | 0,
       mode: opts.mode || 'expert',
       slotSet: opts.slots === 'm4' ? 'm4' : 'v7', // 資源獲得スロット：v7=現行7／m4=統合4（試作）
@@ -197,6 +198,13 @@
     st.turnOrder.forEach(i => { const p = P(st, i); const n0 = p.pending.length; if (p._coop8Due) { p._coop8Due = false; if (RS(p).coop8Gem) addGem(st, p, 'social', 1, `協調${RS(p).coopGemAt || 8}到達`); if (RS(p).coop8Coef) addUpgrade(st, p, '協調8到達'); } syncGates(st, p); p.pending.slice(n0).forEach(x => { x.pre = true; }); }); // 2026-11-10 v3.90（ユーザー指摘）：収入の協調（交信腔・協調の収入）でゲートに達しても自動進化が次の行動まで遅れていた → 収入の直後に手番順で判定（先駆も手番順）。派生した保留（報酬の形質など）は手番前
     st.hist = st.hist || []; st.hist.push({ round: st.round, rows: st.players.map((p, i) => st.round > 1 ? Object.assign(summaryRow(st, p), { carry: carry[i] }) : summaryRow(st, p)) });
     st.roundStart = null; // ラウンド頭へ戻すのはエントリ列の再構築（rebuild）で行う
+    preTurn(st);
+  }
+  // 2026-11-30（ユーザー指摘）：収入時の選択（手番前の保留 pre）が残っている人がいる間は、手番順で最初のその人の番にする。全員済んだら手番順の 1 人目から最初の手番（前は各自の手番の頭で解決＝先の人の最初の手で、後の人が収入時に取れたはずの強の形質を取られることがあった）
+  function preTurn(st) {
+    if (!st.preAll) return;
+    const i = st.turnOrder.findIndex(id => { const q = P(st, id); return q.pending.length && q.pending[0].pre; });
+    if (i >= 0) { st.cur = i; st.prePhase = true; } else if (st.prePhase) { st.prePhase = false; st.cur = 0; }
   }
   function flSwapMax(p) {
     const f1 = organ(p, 'Fl1'), f2 = organ(p, 'Fl2'), f3 = organ(p, 'Fl3');
@@ -1572,6 +1580,7 @@
       syncGates(st, p);
       if (wasPre) p.pending.forEach(x => { if (x.pre === undefined) x.pre = true; }); // 手番前の解決から派生した保留（例：遺伝記憶の購入で知性 Lv3★ に到達→報酬の形質）も手番前。v3.101（ユーザー指摘・手番がずれた）：自動進化（syncGates）で生まれる報酬の保留も含めるため syncGates の後に移した
       if (viaBonus) { const i = p.pending.findIndex(x => x.type === 'bonusAction'); if (i >= 0) p.pending.splice(i, 1); }
+      if (st.prePhase) preTurn(st); // 収入時の選択の間：済んだら次の人へ・全員済んだら最初の手番へ
       if ((consumed !== false || action.type === 'resolve' || viaBonus) && !wasPre) advanceTurn(st); // 追加アクション（知性Lv4↗）を実行したら手番は次へ（本体のアクションで既にトークンを消費している）。手番前の保留の解決後はそのまま本人の手番（v3.63）
       else if (!p.pending.length && p.left.W + p.left.AT === 0) advanceTurn(st);
       return st;
@@ -1837,5 +1846,6 @@
   }
   function summaryRow(st, p) { return { round: st.round, name: p.name, E: p.E, G: p.G, P: p.P, L: p.L, lv: G.TRACKS.map(t => p.lv[t]).join('/'), gems: realGems(p), vg: virtualGems(st, p), coef: RS(st).coef2 ? `${coefB(p)}/${coefC(p)}` : coef(p), traits: p.traits.length, organs: p.organs.length, coop: p.coop, score: score(st, p).total }; }
 
+  G.metaCompat = (m) => (m && m.preAll === undefined ? Object.assign({}, m, { preAll: 0 }) : m); // 2026-11-30：画面で作る卓の meta には preAll: 1 が入る。無い保存（前の版）は前の決まり（収入時の選択は本人の手番の頭）で再生する。テスト・計測のスクリプトは meta に無くても新しい決まり
   Object.assign(G, { isBasic, organCountX, startRound, mimicCostE: (p) => !p || !p.mimic || p.mimic === 'free' ? 0 : sc(p, parseInt(String(p.mimic).slice(1), 10) || 3), coopCost, oracleCard, nnLins, nySteps, ngCost, dvPerm, can3, multiTop, multiPlan, altarHalfCost, breedHalfCost, breedTribCost, breedTribJp, breedTribMax, breedTribP, noLateTxt, starOn, starLvText, starTop, starJumpLv, starJumpCost, starJumpOpts, starCardName, starCost, starCostText, starGem, starFirstDef, starFirstGem, starIsFirst, starProsOk, starPlan, prosRoom, breedLeft, lateFee, STAR_MAX, trialKey, trialCost, trialGem, trialDone, trialCount, altarCount, altarCost, altarNextVg, altarAdj, ALTAR_KEYS, ALTAR_JP, advanceTrack, gateCount, traitCountC, traitCountI, intelCnt6, slotAmt, incomeNow, lineageCount, cxDisc, restoreE, ampE, lineageDone, altFuelP, traitText, stepCostDouble, stepCostTriple, tribVg, tribReal, tribOutText, nrTwoLeft, breedMaxN, tribLimitText, ampOk, ampTargetText, tribOpenRound: (st) => (RS(st).tribute || {}).openRound || 6, tribSlots, sc, txt, coefB, coefC, mimicOptions, gSlotCost, traitPool, traitPoolView, traitSortView, baseTraitCost, armTraitOptions, speciesInfo, handSize, slotText, slotTip, previewGain, gainText, trackRewardText, gateLabel, gateShort, gateNote, applyEntry, rebuild, tryApply, trialBase, tryFrom, surelyIllegal, flSwapMax, reachedMilestones, newGame, chooseSpecies, chooseStartTrait, draftCards, finishSetup, apply, undo, undoRound, score, realGems, coef, virtualGems, stepCost, lv6CostText, lv6Preview, lv6PayDef, organCost, traitCost, massCost, breedCost, gemsetPrice, pbCost, pbGain, pbBase, pbAdd, mmMax, mmGainOf, flippable, mutOpts, massRet, mmForm, retForm, scanCandidates, income, availability, slotUsedBy, bypassable, coopBypassable, gateReq, autoLv, summaryRow, comboNames, organ, trait, lineageCount, cur, P, clone });
 })((typeof window !== 'undefined' ? window : globalThis).G1 = (typeof window !== 'undefined' ? window : globalThis).G1 || {});

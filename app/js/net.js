@@ -69,7 +69,7 @@
   function metaNamed() { const m = Net.meta; if (!m || !Array.isArray(m.players)) return m; const bots = m.bots || []; return Object.assign({}, m, { players: m.players.map((p, i) => { const s = Net.seats && Net.seats[i]; return s && s.name && !bots.includes(i) ? Object.assign({}, p, { name: s.name }) : p; }) }); }
   function rebuild() {
     if (!Net.meta) return null;
-    return G.rebuild(metaNamed(), Net.entries, { otherUids, oks: oksFor });
+    return G.rebuild(G.metaCompat(metaNamed()), Net.entries, { otherUids, oks: oksFor }); // 2026-11-30：preAll の無いルーム（前の版で作った卓）は前の決まりで再生
   }
 
   Object.assign(Net, { init, createRoom, join, leave, claimSeat, setSeatName, metaNamed, releaseSeat, mySeats, seatUids, push, setMeta, rebuild, oksFor, otherUids });
