@@ -897,6 +897,7 @@
       if (o === 'Fk2' && R5.fk2Build) { p.P += R5.fk2Build; log(st, p.id, `${p.name}：孵化腺で P+${R5.fk2Build}`); } if (R5.yrInc && o === 'Yr2') { p.G += R5.yrInc.Yr2G; log(st, p.id, `${p.name}：年輪腺で G+${R5.yrInc.Yr2G}`); } if (R5.yrInc && o === 'Yr3') p.pending.push({ type: 'cvIncome', n: R5.yrInc.Yr3 * st.round, src: `年輪核（ラウンド ${st.round}）` }); /* T49（O-91）年輪 */
       if (o === 'Ad1' && R5.adCoop) { const b0 = p.coop; gainRes(p, 'coop', R5.adCoop * (p.organs[p.organs.length - 1].amp ? 2 : 1)); bCoop += p.coop - b0; } /* T56（O-149）寄生膜：形成時 協調+1（合流進出より先・上限なら増えない） */
       if (o === 'Ad1' && R5.adJoin) addShield(st, p, R5.adJoin, '寄生膜'); // T51（O-99）寄生膜：形成時 合流進出
+      if (o === 'Ad1' && R5.adRes) p.pending.push({ type: 'cvIncome', n: R5.adRes * (p.organs[p.organs.length - 1].amp ? 2 : 1), src: '寄生膜', pick: 1 }); /* T57（O-151）寄生膜：合流進出の後に好きな資源（E・G・P）+9（合流進出を見送っても受け取る） */
       if (o === 'Fk3') { if (R5.fk3P) { p.P += R5.fk3P; log(st, p.id, `${p.name}：孵化核で P+${R5.fk3P}`); } p.pending.push({ type: 'fkBreed' }); } // T42（O-76）fk3P：P を先に受け取ってから繁殖
       if (o === 'Pr2' && R5.propel && R5.propel.pr2Star && starOn(st) && (p.star | 0) < STAR_MAX) { const e = { type: 'prStar', src: '遊泳腺' }, i = p.pending.findIndex(x => x.type === 'prJump'); if (i >= 0) p.pending.splice(i, 0, e); else p.pending.push(e); } // T42（O-76）：遊泳腺＝形成時に星海の進化 1 回（今までの遊泳核の動き）・同じ手番の遊泳核より先
       if (o === 'Pr3' && R5.propel && R5.propel.pr3Jump && starOn(st)) p.pending.push({ type: 'prJump' }); // T42（O-76）：遊泳核＝星渡と同じ払い方で 1 段（払えなければ解決のときに何も起きない）
