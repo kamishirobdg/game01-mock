@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1892 980" preserveAspectRatio="none">
+<!-- 盤の枠・案「星図の機械」（O-57・2026-11-30・デザイン）：角を斜めに落とした金属の縁・鋲・角の青い括弧と目盛り・辺の中ほどに表示灯。盤（1872×960）の外 10px が縁 -->
+<defs>
+  <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a7686"/><stop offset=".18" stop-color="#2b323d"/><stop offset=".82" stop-color="#1a1f27"/><stop offset="1" stop-color="#4a5462"/></linearGradient>
+  <filter id="brush" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".004 .6" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -1.4 1"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <g id="corner" fill="none">
+    <path d="M18 120 V40 L40 18 H120" stroke="#0b1016" stroke-width="5"/>
+    <path d="M18 120 V40 L40 18 H120" stroke="#6fe0ff" stroke-width="1.6" filter="url(#glow)"/>
+    <path d="M26 64 V44 L44 26 H64" stroke="#6fe0ff" stroke-width="1" opacity=".55"/>
+    <g stroke="#9fe9ff" stroke-width="1" opacity=".6"><path d="M18 136 h6 M18 148 h6 M18 160 h10 M136 18 v6 M148 18 v6 M160 18 v10"/></g>
+    <rect x="12" y="12" width="9" height="9" transform="rotate(45 16.5 16.5)" fill="#0b1016" stroke="#6fe0ff" stroke-width="1.2"/>
+  </g>
+  <g id="light"><rect x="-38" y="-3.2" width="76" height="6.4" rx="2" fill="#0b1016" stroke="#56677a" stroke-width="1"/><circle cx="-20" r="1.8" fill="#6fe0ff" filter="url(#glow)"/><circle cx="0" r="1.8" fill="#6fe0ff" filter="url(#glow)"/><circle cx="20" r="1.8" fill="#e8cf7a" filter="url(#glow)"/></g>
+  <circle id="rv" r="2.3" fill="#8794a6" stroke="#0d1117" stroke-width=".8"/>
+</defs>
+<path fill-rule="evenodd" fill="url(#rim)" d="M28 0 H1864 L1892 28 V952 L1864 980 H28 L0 952 V28 Z M32 10 L10 32 V948 L32 970 H1860 L1882 948 V32 L1860 10 Z"/>
+<path fill-rule="evenodd" fill="#fff" filter="url(#brush)" opacity=".25" d="M28 0 H1864 L1892 28 V952 L1864 980 H28 L0 952 V28 Z M32 10 L10 32 V948 L32 970 H1860 L1882 948 V32 L1860 10 Z"/>
+<path fill="none" stroke="#a9b6c6" stroke-opacity=".55" d="M28 .5 H1864 L1891.5 28 V952 L1864 979.5 H28 L.5 952 V28 Z"/>
+<path fill="none" stroke="#6fe0ff" stroke-opacity=".45" d="M32 10 L10 32 V948 L32 970 H1860 L1882 948 V32 L1860 10 Z"/>
+<g><use href="#rv" x="200" y="5"/><use href="#rv" x="420" y="5"/><use href="#rv" x="640" y="5"/><use href="#rv" x="1250" y="5"/><use href="#rv" x="1470" y="5"/><use href="#rv" x="1690" y="5"/>
+<use href="#rv" x="200" y="975"/><use href="#rv" x="420" y="975"/><use href="#rv" x="640" y="975"/><use href="#rv" x="1250" y="975"/><use href="#rv" x="1470" y="975"/><use href="#rv" x="1690" y="975"/>
+<use href="#rv" x="5" y="240"/><use href="#rv" x="5" y="740"/><use href="#rv" x="1887" y="240"/><use href="#rv" x="1887" y="740"/></g>
+<use href="#corner"/><use href="#corner" transform="translate(1892 0) scale(-1 1)"/><use href="#corner" transform="translate(0 980) scale(1 -1)"/><use href="#corner" transform="translate(1892 980) scale(-1 -1)"/>
+<use href="#light" transform="translate(946 5)"/><use href="#light" transform="translate(946 975)"/><use href="#light" transform="translate(5 490) rotate(90)"/><use href="#light" transform="translate(1887 490) rotate(90)"/>
+</svg>

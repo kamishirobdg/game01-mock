@@ -12,6 +12,11 @@
     else on = localStorage.getItem(KEY) === '1';
   } catch (e) { }
   var root = document.documentElement, skinWas = null;
+  // 盤の案（2026-11-30・地・枠・飾り・素材の 3 案＝css/board_theme.css）：?bdtheme=bio／tech／stone で選び、?bdtheme=0 で今の盤に戻す（端末に記憶 g01_bdtheme）
+  var THEMES = [['', '今', '今の盤'], ['bio', '生体', '案 1：細胞の網と脈の地・骨の縁'], ['tech', '機械', '案 2：星図の地・金属の縁と青い括弧'], ['stone', '石版', '案 3：化石を彫った石の地・金の縁']], theme = '';
+  function setTheme(v, keep) { theme = /^(bio|tech|stone)$/.test(v) ? v : ''; if (theme) root.setAttribute('data-bdtheme', theme); else root.removeAttribute('data-bdtheme'); if (!keep) try { if (theme) localStorage.setItem('g01_bdtheme', theme); else localStorage.removeItem('g01_bdtheme'); } catch (e) { }
+    [].forEach.call(document.querySelectorAll('.bdthemetog button'), function (b) { b.className = b.getAttribute('data-v') === theme ? 'on' : ''; }); }
+  try { var tq = new URLSearchParams(location.search).get('bdtheme'); if (tq !== null) setTheme(tq); else setTheme(localStorage.getItem('g01_bdtheme') || '', true); } catch (e) { }
   // 恩寵枠（開く前）は小さくたたんでおく。見出しを押すと広げる／たたむ（端末に記憶 g01_grace＝1 で広げたまま）
   var GKEY = 'g01_grace', graceOpen = false; try { graceOpen = localStorage.getItem(GKEY) === '1'; } catch (e) { }
   function applyGrace() { if (graceOpen) root.setAttribute('data-grace', 'open'); else root.removeAttribute('data-grace'); }
@@ -77,6 +82,11 @@
       box.appendChild(b);
     });
     wrap.appendChild(box); if (typeof after === 'function') window.G1Board.rerender = after;
+    if (on) { // 盤の案の切り替え（盤のときだけ・見比べ用・2026-11-30）。描き直しは要らない（属性だけ）
+      var tb = document.createElement('span'); tb.className = 'vtog bdthemetog';
+      THEMES.forEach(function (k) { var b = document.createElement('button'); b.type = 'button'; b.textContent = k[1]; b.title = k[2]; b.setAttribute('data-v', k[0]); if (k[0] === theme) b.className = 'on'; b.addEventListener('click', function () { setTheme(k[0]); }); tb.appendChild(b); });
+      wrap.appendChild(tb);
+    }
     if (active()) (window.requestAnimationFrame || setTimeout)(fit); // ヘッダの高さが決まってから合わせ直す
     return wrap;
   }

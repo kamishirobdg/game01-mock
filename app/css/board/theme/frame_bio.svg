@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1892 980" preserveAspectRatio="none">
+<!-- 盤の枠・案「生体」（O-57・2026-11-30・デザイン）：骨のような縁・角に縁を走る光る筋と巻きひげ・節の粒・辺の中ほどに種の莢。盤（1872×960）の外 10px が縁 -->
+<defs>
+  <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f6e60"/><stop offset=".25" stop-color="#1c3029"/><stop offset=".75" stop-color="#13221d"/><stop offset="1" stop-color="#36503f"/></linearGradient>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .8  0 0 0 0 1  0 0 0 0 .9  0 0 0 -1.6 1.05"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <g id="corner" fill="none" stroke-linecap="round">
+    <path d="M5 170 V30 A25 25 0 0 1 30 5 H170" stroke="#9fe8c4" stroke-width="1.8" opacity=".8" filter="url(#glow)"/>
+    <path d="M13 13 m-5 0 a5 5 0 1 1 5 5 a2.6 2.6 0 1 1 -2 -3" stroke="#d8fff0" stroke-width="1.3" filter="url(#glow)"/>
+    <g fill="#0d1a16" stroke="#9fe8c4" stroke-width="1.1"><circle cx="170" cy="5" r="3"/><circle cx="5" cy="170" r="3"/><circle cx="110" cy="5" r="2"/><circle cx="5" cy="110" r="2"/><circle cx="60" cy="5" r="2"/><circle cx="5" cy="60" r="2"/></g>
+  </g>
+  <g id="pod"><ellipse cx="0" cy="0" rx="46" ry="6.5" fill="#0c1814" stroke="#9fe8c4" stroke-width="1.3" filter="url(#glow)"/><ellipse cx="0" cy="0" rx="30" ry="3" fill="#7fd8b0" opacity=".55"/><circle cx="-12" cy="0" r="1.6" fill="#e8fff4"/><circle cx="0" cy="0" r="1.6" fill="#e8fff4"/><circle cx="12" cy="0" r="1.6" fill="#e8fff4"/></g>
+</defs>
+<path fill-rule="evenodd" fill="url(#rim)" d="M30 0 H1862 A30 30 0 0 1 1892 30 V950 A30 30 0 0 1 1862 980 H30 A30 30 0 0 1 0 950 V30 A30 30 0 0 1 30 0 Z M30 10 A20 20 0 0 0 10 30 V950 A20 20 0 0 0 30 970 H1862 A20 20 0 0 0 1882 950 V30 A20 20 0 0 0 1862 10 Z"/>
+<path fill-rule="evenodd" fill="#fff" filter="url(#grain)" opacity=".35" d="M30 0 H1862 A30 30 0 0 1 1892 30 V950 A30 30 0 0 1 1862 980 H30 A30 30 0 0 1 0 950 V30 A30 30 0 0 1 30 0 Z M30 10 A20 20 0 0 0 10 30 V950 A20 20 0 0 0 30 970 H1862 A20 20 0 0 0 1882 950 V30 A20 20 0 0 0 1862 10 Z"/>
+<rect x=".5" y=".5" width="1891" height="979" rx="29.5" fill="none" stroke="#7fd8b0" stroke-opacity=".55"/>
+<rect x="10" y="10" width="1872" height="960" rx="20" fill="none" stroke="#e8cf7a" stroke-opacity=".45"/>
+<use href="#corner"/><use href="#corner" transform="translate(1892 0) scale(-1 1)"/><use href="#corner" transform="translate(0 980) scale(1 -1)"/><use href="#corner" transform="translate(1892 980) scale(-1 -1)"/>
+<use href="#pod" transform="translate(5 490) rotate(90)"/><use href="#pod" transform="translate(1887 490) rotate(90)"/><use href="#pod" transform="translate(946 975)"/><use href="#pod" transform="translate(946 5)"/>
+</svg>

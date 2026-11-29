@@ -1,0 +1,66 @@
+/* O-57 盤の案（2026-11-30・デザイン・ユーザー「盤の地・模様・枠・飾りは作って、複数パターンで盤の提案」）。
+   board.js が <html data-bdtheme="bio|tech|stone"> を付けたときだけ当たる（?bdtheme=bio／tech／stone・?bdtheme=0 で今の見た目・端末に記憶 g01_bdtheme）。属性なし＝今の盤のまま。
+   絵はすべてプログラムで作ったもの（地と素材＝tools/board_gen/gen.html → app/css/board/theme/*.webp・枠と飾り＝board/theme/frame_*.svg）。外の絵・AI は使っていない。
+   変えるのは地・枠・飾り・パネル・見出し・素材だけ。色分け（トラック・系統・枠の意味の色）・配置・記号・機能は変えない。
+   board.css の決まりより強くするため、どれも html[data-board][data-bdtheme] から始める（board.css の先頭で読み込む）。 */
+
+/* ---------- 共通：枠の SVG を盤の外 10px に重ねる（中は透明・押せない） ---------- */
+html[data-board][data-bdtheme] #app .grid .col.shared::after { background:var(--bdframe) 0 0 / 100% 100% no-repeat; padding:0; border:0; border-radius:0; -webkit-mask:none; mask:none; z-index:2; }
+
+/* ---------- 案 1「生体」：細胞の網と脈の地・骨の縁と巻きひげ・甲殻の板 ---------- */
+html[data-board][data-bdtheme="bio"] #app .grid {
+  .col.shared { --bdframe:url(board/theme/frame_bio.svg); --bdtex:url(board/theme/tex_bio.webp); }
+  .col.shared::before { background:linear-gradient(rgba(4,12,16,.12), rgba(4,12,16,.12)), url(board/theme/bg_bio.webp) center / cover no-repeat #0a1c26; }
+  :is(.panel.tracksp, .panel.ofieldp, .panel:has(> .tgrid)) { background:linear-gradient(rgba(6,20,20,.52), rgba(6,20,20,.52)), var(--bdtex) 0 0 / 230px 230px, linear-gradient(180deg, rgba(16,44,40,.62), rgba(6,18,18,.58)); background-blend-mode:normal, soft-light, normal;
+    border:1px solid rgba(127,216,176,.36); border-radius:30px; box-shadow:inset 0 1px 0 rgba(200,255,230,.18), inset 0 0 18px rgba(120,230,190,.08), 0 6px 16px rgba(0,0,0,.45); }
+  :is(.panel.ofieldp, .panel:has(> .tgrid)) > h3 { border-radius:14px 999px 999px 14px; }
+  .panel.excl .sgroup > .slot::after { background-image:radial-gradient(circle at 50% 19px, #061214 0 10px, color-mix(in srgb, var(--he) 70%, transparent) 10px 11.500px, transparent 12px), var(--bdtex), linear-gradient(180deg, var(--hf), color-mix(in srgb, var(--hf) 82%, #000)); background-size:auto, 120px 120px, auto; }
+  .panel.excl .sgroup > .slot.launchbtn::after { background-image:var(--bdtex), linear-gradient(180deg, var(--hf), color-mix(in srgb, var(--hf) 82%, #000)); background-size:120px 120px, auto; }
+  .lane .lane-lbl { background-image:var(--bdtex), linear-gradient(180deg, color-mix(in srgb, var(--trk) 66%, #000), color-mix(in srgb, var(--trk) 46%, #000)); background-size:110px 110px, auto; }
+}
+
+/* ---------- 案 2「星図の機械」：方眼と星図の地・角を落とした金属の縁と青い括弧・ヘアラインの金属板 ---------- */
+html[data-board][data-bdtheme="tech"] #app .grid {
+  .col.shared { --bdframe:url(board/theme/frame_tech.svg); --bdtex:url(board/theme/tex_tech.webp); --cy:#6fe0ff; }
+  .col.shared::before { border-radius:0; clip-path:polygon(28px 0, calc(100% - 28px) 0, 100% 28px, 100% calc(100% - 28px), calc(100% - 28px) 100%, 28px 100%, 0 calc(100% - 28px), 0 28px);
+    background:url(board/theme/bg_tech.webp) center / cover no-repeat #08122a; }
+  :is(.panel.tracksp, .panel.ofieldp, .panel:has(> .tgrid)) { border-radius:10px; background:linear-gradient(rgba(8,16,28,.55), rgba(8,16,28,.55)), var(--bdtex) 0 0 / 256px 256px, linear-gradient(180deg, rgba(30,40,54,.72), rgba(12,18,28,.66)); background-blend-mode:normal, soft-light, normal;
+    border:1px solid rgba(111,224,255,.34); box-shadow:inset 0 1px 0 rgba(170,240,255,.28), inset 0 0 0 1px rgba(0,0,0,.4), 0 0 14px -6px rgba(111,224,255,.5), 0 6px 16px rgba(0,0,0,.5); }
+  /* パネルの四隅に青い括弧（背景の線で描く） */
+  :is(.panel.tracksp, .panel.ofieldp, .panel:has(> .tgrid))::before { content:''; position:absolute; inset:3px; pointer-events:none; z-index:0;
+    background:linear-gradient(var(--cy), var(--cy)) 0 0 / 18px 2px, linear-gradient(var(--cy), var(--cy)) 0 0 / 2px 18px, linear-gradient(var(--cy), var(--cy)) 100% 0 / 18px 2px, linear-gradient(var(--cy), var(--cy)) 100% 0 / 2px 18px,
+      linear-gradient(var(--cy), var(--cy)) 0 100% / 18px 2px, linear-gradient(var(--cy), var(--cy)) 0 100% / 2px 18px, linear-gradient(var(--cy), var(--cy)) 100% 100% / 18px 2px, linear-gradient(var(--cy), var(--cy)) 100% 100% / 2px 18px; background-repeat:no-repeat; opacity:.7; }
+  :is(.panel.ofieldp, .panel:has(> .tgrid)) > h3 { border-radius:0; border:0; padding:2px 18px 3px 14px; clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+    background:linear-gradient(90deg, rgba(111,224,255,.28), rgba(111,224,255,.08)), linear-gradient(180deg, #1c2633, #0e141c); box-shadow:none; }
+  .panel.excl .sgroup:has(> [data-slot="MB"]) > h4 { border-radius:0; clip-path:polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%); border:0; padding-right:16px; }
+  .rtrack { border-radius:8px; }
+  .lane { border-radius:10px; }
+  .panel.excl .sgroup > .slot::after { background-image:radial-gradient(circle at 50% 19px, #061214 0 10px, color-mix(in srgb, var(--he) 70%, transparent) 10px 11.500px, transparent 12px), var(--bdtex), linear-gradient(180deg, var(--hf), color-mix(in srgb, var(--hf) 76%, #000)); background-size:auto, 160px 160px, auto; }
+  .panel.excl .sgroup > .slot.launchbtn::after { background-image:var(--bdtex), linear-gradient(180deg, var(--hf), color-mix(in srgb, var(--hf) 76%, #000)); background-size:160px 160px, auto; }
+  .ogrid.ofield > .ocard { border-radius:6px; background-image:var(--bdtex), linear-gradient(180deg, color-mix(in srgb, var(--lin) 44%, #000), color-mix(in srgb, var(--lin) 34%, #000)); background-size:200px 200px, auto; }
+  .tgrid > .tcard { border-radius:5px; background-image:var(--bdtex), linear-gradient(180deg, color-mix(in srgb, var(--lin) 42%, #000), color-mix(in srgb, var(--lin) 32%, #000)); background-size:200px 200px, auto; }
+  .panel.shared2 .sgroup > .slot { background-image:var(--bdtex), linear-gradient(180deg, #37593a, #2c4a30); background-size:150px 150px, auto; }
+  .lane .lane-lbl { background-image:var(--bdtex), linear-gradient(180deg, color-mix(in srgb, var(--trk) 62%, #000), color-mix(in srgb, var(--trk) 42%, #000)); background-size:160px 160px, auto; box-shadow:inset 0 2px 0 color-mix(in srgb, var(--trk) 70%, #fff), inset 0 -2px 0 rgba(0,0,0,.5); }
+}
+
+/* ---------- 案 3「化石の石版」：大理石と彫った化石の地・金の象眼とメダルの縁・磨いた石の板 ---------- */
+html[data-board][data-bdtheme="stone"] #app .grid {
+  .col.shared { --bdframe:url(board/theme/frame_stone.svg); --bdtex:url(board/theme/tex_stone.webp); --au:#c9a24a; }
+  .col.shared::before { border-radius:24px; background:url(board/theme/bg_stone.webp) center / cover no-repeat #1e2228; }
+  :is(.panel.tracksp, .panel.ofieldp, .panel:has(> .tgrid)) { border-radius:18px; background:linear-gradient(rgba(18,16,14,.5), rgba(18,16,14,.5)), var(--bdtex) 0 0 / 300px 300px, linear-gradient(180deg, rgba(46,42,38,.7), rgba(22,20,18,.66)); background-blend-mode:normal, soft-light, normal;
+    border:1px solid rgba(201,162,74,.6); box-shadow:inset 0 0 0 3px rgba(0,0,0,.35), inset 0 0 0 4px rgba(232,207,122,.2), inset 0 1px 0 4px rgba(255,240,200,.05), 0 6px 16px rgba(0,0,0,.55); }
+  :is(.panel.ofieldp, .panel:has(> .tgrid)) > h3 { color:#f0d98c !important; border-radius:4px; border:1px solid var(--au); padding:2px 16px 3px; background:linear-gradient(rgba(20,18,16,.6), rgba(20,18,16,.6)), var(--bdtex) 0 0 / 160px 160px, linear-gradient(180deg, #4a4239, #26221d); background-blend-mode:normal, soft-light, normal;
+    box-shadow:inset 0 0 0 2px rgba(0,0,0,.4), inset 0 0 0 3px rgba(232,207,122,.25), 0 2px 5px rgba(0,0,0,.6); text-shadow:0 1px 1px #000; }
+  .panel.excl .sgroup:has(> [data-slot="MB"]) > h4 { border-radius:4px; color:#f0d98c; border-color:var(--au); box-shadow:inset 0 0 0 2px rgba(0,0,0,.4), 0 2px 5px rgba(0,0,0,.6); background:linear-gradient(180deg, #4a4239, #26221d); }
+  .rtrack { border-color:rgba(201,162,74,.6); }
+  .lane { border-radius:14px; }
+  .panel.excl .sgroup > .slot::after { background-image:radial-gradient(circle at 50% 19px, #0c0a08 0 10px, color-mix(in srgb, var(--he) 70%, transparent) 10px 11.500px, transparent 12px), var(--bdtex), linear-gradient(180deg, var(--hf), color-mix(in srgb, var(--hf) 78%, #000)); background-size:auto, 200px 200px, auto; }
+  .panel.excl .sgroup > .slot.launchbtn::after { background-image:var(--bdtex), linear-gradient(180deg, var(--hf), color-mix(in srgb, var(--hf) 78%, #000)); background-size:200px 200px, auto; }
+  .ogrid.ofield > .ocard { border-radius:9px; background-image:var(--bdtex), linear-gradient(180deg, color-mix(in srgb, var(--lin) 44%, #000), color-mix(in srgb, var(--lin) 34%, #000)); background-size:220px 220px, auto; }
+  .tgrid > .tcard { background-image:var(--bdtex), linear-gradient(180deg, color-mix(in srgb, var(--lin) 42%, #000), color-mix(in srgb, var(--lin) 32%, #000)); background-size:220px 220px, auto; }
+  .panel.shared2 .sgroup > .slot { background-image:var(--bdtex), linear-gradient(180deg, #37593a, #2c4a30); background-size:160px 160px, auto; }
+  .lane .lane-lbl { background-image:var(--bdtex), linear-gradient(180deg, color-mix(in srgb, var(--trk) 62%, #000), color-mix(in srgb, var(--trk) 42%, #000)); background-size:180px 180px, auto; border-top:1px solid rgba(232,207,122,.55); }
+}
+
+/* ヘッダの切り替え（今／生体／機械／石版・盤のときだけ board.js が「一覧／盤」の右に置く） */
+html[data-board] .boardtog .bdthemetog { margin-left:6px; }

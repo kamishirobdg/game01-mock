@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1892 980" preserveAspectRatio="none">
+<!-- 盤の枠・案「化石の石版」（O-57・2026-11-30・デザイン）：彫った石の縁に金の象眼 2 本・角にアンモナイトの金のメダル・辺の中ほどに菱形の結び。盤（1872×960）の外 10px が縁 -->
+<defs>
+  <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a7064"/><stop offset=".22" stop-color="#3b352e"/><stop offset=".78" stop-color="#2a2621"/><stop offset="1" stop-color="#5a5248"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9ad"/><stop offset=".5" stop-color="#c9a24a"/><stop offset="1" stop-color="#8a6a26"/></linearGradient>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".18" numOctaves="3" seed="2"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .85  0 0 0 -1.5 1.05"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000" flood-opacity=".7"/></filter>
+  <g id="medal" filter="url(#sh)">
+    <circle cx="14" cy="14" r="21" fill="#2a2520" stroke="url(#gold)" stroke-width="2.4"/>
+    <circle cx="14" cy="14" r="16.5" fill="none" stroke="#c9a24a" stroke-width=".8" opacity=".7"/>
+    <path d="M14 14 m0 -3 a3 3 0 1 1 -3 3 a5.5 5.5 0 1 1 5.5 5.5 a8.5 8.5 0 1 1 -8.5 -8.5 a12 12 0 0 1 12 12" fill="none" stroke="url(#gold)" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+  <g id="knot" filter="url(#sh)"><path d="M-30 0 H-12 M12 0 H30" stroke="url(#gold)" stroke-width="1.6"/><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="#2a2520" stroke="url(#gold)" stroke-width="1.8"/><circle r="2" fill="#fbe9ad"/></g>
+</defs>
+<path fill-rule="evenodd" fill="url(#rim)" d="M24 0 H1868 A24 24 0 0 1 1892 24 V956 A24 24 0 0 1 1868 980 H24 A24 24 0 0 1 0 956 V24 A24 24 0 0 1 24 0 Z M26 10 A16 16 0 0 0 10 26 V954 A16 16 0 0 0 26 970 H1866 A16 16 0 0 0 1882 954 V26 A16 16 0 0 0 1866 10 Z"/>
+<path fill-rule="evenodd" fill="#fff" filter="url(#grain)" opacity=".3" d="M24 0 H1868 A24 24 0 0 1 1892 24 V956 A24 24 0 0 1 1868 980 H24 A24 24 0 0 1 0 956 V24 A24 24 0 0 1 24 0 Z M26 10 A16 16 0 0 0 10 26 V954 A16 16 0 0 0 26 970 H1866 A16 16 0 0 0 1882 954 V26 A16 16 0 0 0 1866 10 Z"/>
+<rect x="2.5" y="2.5" width="1887" height="975" rx="22" fill="none" stroke="url(#gold)" stroke-width="1.4" opacity=".8"/>
+<rect x="8" y="8" width="1876" height="964" rx="18" fill="none" stroke="#c9a24a" stroke-width=".9" opacity=".65"/>
+<use href="#medal"/><use href="#medal" transform="translate(1892 0) scale(-1 1)"/><use href="#medal" transform="translate(0 980) scale(1 -1)"/><use href="#medal" transform="translate(1892 980) scale(-1 -1)"/>
+<use href="#knot" transform="translate(946 5)"/><use href="#knot" transform="translate(946 975)"/><use href="#knot" transform="translate(5 490) rotate(90)"/><use href="#knot" transform="translate(1887 490) rotate(90)"/>
+</svg>
