@@ -101,7 +101,7 @@ table.tracks td .first { display:block; font-size:10px; color:#a0760a; }
 .oratog { display:inline-flex; gap:2px; margin-left:6px; vertical-align:middle; } .oratog button { font-size:11px; padding:1px 8px; border-radius:999px; border:1px solid rgba(201,162,74,.55); background:transparent; color:inherit; cursor:pointer; } .oratog button.on { background:rgba(201,162,74,.85); color:#1a1408; font-weight:bold; } .sgroup .oratog button, .oratog button { height:auto; min-height:0; width:auto; min-width:0; line-height:1.5; box-shadow:none; } .sgroup.oraface .oracle { grid-column:1 / -1; margin:4px 0 0; width:100%; box-sizing:border-box; } /* O-101 恩寵の場所の「神託／恩寵」の切り替え */
 .burstmodal .mbtns { position:sticky; bottom:-16px; margin:12px -20px -16px; padding:10px 20px 16px; background:inherit; border-top:1px solid rgba(127,127,127,.25); }
 @media (max-width:600px) { .burstmodal .mbtns { bottom:-12px; margin:12px -14px -12px; padding:8px 14px 12px; } }
-.toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:8px 14px; border-radius:6px; opacity:0; transition:opacity .2s; z-index:30; }
+.toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:8px 14px; border-radius:6px; opacity:0; transition:opacity .2s; z-index:30; pointer-events:none; } /* 2026-12-01（ユーザー指摘「キャンセルを押してもキャンセルできない」）：消えた後も透明のまま下中央に残り、ダイアログのボタンへの押しを受け止めていた＝押しは素通りさせる */
 .toast.show { opacity:1; } .toast.err { background:#b32d2e; }
 .result table { border-collapse:collapse; } .result th, .result td { border:1px solid var(--line); padding:4px 10px; }
 @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
