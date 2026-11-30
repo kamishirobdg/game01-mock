@@ -128,9 +128,9 @@
   function armTraitOptions(st) { const mx = RS(st).armTraitMax || 4; return traitPool(st).filter(t => baseTraitCost(st, t) <= mx && !(RS(st).armNoInstant && G.TRAITS[t].instant)); } // armNoInstant：即時効果（群居・長命・跳躍）は初期形質にしない
   function chooseStartTrait(st, pid, tid) { // 九腕知性体
     const p = P(st, pid); const t = G.TRAITS[tid];
-    if (!armTraitOptions(st).includes(tid)) throw new Error(RS(st).basicMax ? '場にある基本形質（取得時に効果が出るものを除く）のみ' : `コストG${RS(st).armTraitMax || 4}以下の形質のみ`);
+    if (!armTraitOptions(st).includes(tid)) throw new Error(RS(st).basicMax ? (RS(st).armNoInstant ? '場にある基本形質（取得時に効果が出るものを除く）のみ' : '場にある基本形質のみ') : `コストG${RS(st).armTraitMax || 4}以下の形質のみ`);
     if (p.species !== 'arm') throw new Error('九腕知性体のみ');
-    giveTrait(st, p, tid, true, '特性'); // O-107：ログの出どころを日本語に（前は英語の passive）
+    const defer = !!(RS(st).armFxR1 && t.instant); giveTrait(st, p, tid, true, '特性', { deferFx: defer }); if (defer) p.armFxR1 = tid; // O-107：ログの出どころを日本語に（前は英語の passive）／O-160（T60）armFxR1：取得時に効果が出る札は持つだけにし、効果は R1 の収入のときに解く
     if (st.phase === 'setup' && st.setupStep === 'armTrait') advanceSetup(st);
   }
   function draftCards(st, pid, ids) {
@@ -192,6 +192,7 @@
       if (organ(p, 'Sv3') && RS(p).svInc) p.pending.push({ type: 'cvIncome', n: RS(p).svInc.Sv3, src: '貯蔵核' }); if (RS(p).diPay && (organ(p, 'Di1') || organ(p, 'Di2'))) p.pending.push({ type: 'diIncome' }); /* T49（O-91）消化膜・消化腺：収入を受け取ったあとに P を払うか選ぶ */ // T44（O-79）：貯蔵核＝収入のたびに好きな資源+12
       const flMax = flSwapMax(p); if (flMax) p.pending.push({ type: 'flSwap', max: flMax });
       if (trait(p, 'DG')) p.pending.push({ type: 'dgBuy', disc: RS(p).dgDisc ? RS(p).dgDisc[trait(p, 'DG').strong ? 0 : 1] : sc(p, (trait(p, 'DG').strong ? 2 : 1) + (RS(p).traitGateBoost ? 1 : 0)) });
+      if (p.armFxR1 && st.round === 1) { const tid = p.armFxR1, rec = trait(p, tid); delete p.armFxR1; log(st, p.id, `${p.name}：初期形質 ${G.TRAITS[tid].name} の取得時の効果`); instantFx(st, p, tid, rec ? rec.strong : true, {}); } // O-160（T60）：九腕の初期形質の取得時の効果（収入の後・収入時の選択として＝手番順に 1 人ずつ）
       p.pending.forEach(x => { x.pre = true; }); // 2026-11-05 v3.63：収入時の保留（利回り選択・収斂膜・転流・遺伝記憶）は「手番前」の解決＝解決しても手番は進めない（apply）。従来は resolve のたびに advanceTurn され、最初の手番が飛ばされていた（ユーザー指摘）
     });
     log(st, null, `=== ラウンド ${st.round} 開始（手番順：${st.turnOrder.map(i => P(st, i).name).join('→')}）===`, 'round');
@@ -714,21 +715,24 @@
     if (tid === 'NE') p.altFuel = strong ? [1, 1] : [5, 3]; // 第42部 N5（2026-10-30 ユーザー採用：強 E1＝P1／弱 E3＝P5。[P, E] の比）
     if (tid === 'NS') p.symbiosis = strong ? 'free' : 'disc'; // 第42部 N8
     if (tid === 'NP') p.spore = strong ? 3 : 2; // 第42部 N9
-    if (tid === 'NK') { addShield(st, p, 1, '共鳴'); if (strong && RS(p).nkCoop) gainRes(p, 'coop', RS(p).nkCoop); } // T44（O-79）共鳴：合流進出 1 回（社会 Lv3★ と同じ）＋強は協調+2
-    if (tid === 'NW' && RS(p).nwMolt) { const M = RS(p).nwMolt, mx = M.max[strong ? 0 : 1]; if (opt.molt !== undefined) moltDo(st, p, mx, opt.molt); else if (p.E >= M.E) p.pending.push({ type: 'molt', max: mx }); else log(st, p.id, `${p.name}：脱皮で払える E がない（E${M.E} ごとに痕跡+1）`); } // T51（O-99）脱皮：取った手の中で払う（取得の場で決めるか、保留で選ぶ）
+    if (!opt.deferFx) instantFx(st, p, tid, strong, opt); // O-160（T60）：取得時の効果（共鳴・脱皮・星渡）は instantFx に。九腕の初期形質は deferFx で持つだけにし、R1 の収入のときに解く
     if (tid === 'NV' && RS(p).nvBless) { const B = RS(p).nvBless, i = strong ? 0 : 1, n0 = gateCount(p, 'metab'), k = Math.min(B.cap[i], Math.floor(n0 / B.per[i])); if (k) { p.gemsets += k; p.nvGot = (p.nvGot || 0) + k; } log(st, p.id, `${p.name}：標本（器官 ${n0} 枚）で 祝福+${k}${k ? ' → 祝福 ' + p.gemsets : ''}`); } /* T49（O-91）標本：器官の数え方は代謝の臨界（gateCount）と同じ */ if (tid === 'NZ' && RS(p).nzGem) addGem(st, p, 'body', RS(p).nzGem[strong ? 0 : 1], '化石'); // T44（O-79）化石：淘汰(身体) と同じ置き場
     const jmax = RS(p).jumpMaxLv || 99; // 試作 jumpMaxLv：跳躍で上がれる上限（Lv6 は飛び越えない）
     // 試作 leapStrong（第68部・2026-11-06 ユーザー所見「JI/JB の強は人が使うと強すぎる」）：'res'＝強は +1 段＋色の資源（JI G+{3}／JB L+1）／'cap4'＝強の 2 段目は Lv4 を超えない（Lv3→5 の跳躍を止める）。未設定＝現行（+2 段）
     const LS = RS(p).leapStrong; const leap2 = (track) => strong && p.lv[track] < jmax && (LS !== 'res') && (LS !== 'gate') && (LS !== 'gem') && !(LS === 'cap4' && p.lv[track] >= 4); // 'gem'（T14・第71部 §12 J-d）＝強は +1 段＋痕跡+1
     if (tid === 'JI' && RS(p).jiCount) log(st, p.id, `${p.name}：知的跳躍（${strong ? '強' : '弱'}）＝形質 ${RS(p).jiCount[strong ? 0 : 1]} 枚として数える`); // T29（O-30 ⑤）：段は上げない・痕跡なし（ゲートに届けば通常の自動進化）
     else if (tid === 'JI') { if (p.lv.intel < jmax) advanceTrack(st, p, 'intel', '知的跳躍'); if (leap2('intel')) advanceTrack(st, p, 'intel', '知的跳躍'); if (strong && LS === 'res') { p.G += sc(p, 3); log(st, p.id, `${p.name}：知的跳躍（強）G+${sc(p, 3)}`); } if (strong && LS === 'gate') { p.gateBonus = p.gateBonus || {}; p.gateBonus.intel = (p.gateBonus.intel || 0) + 1; log(st, p.id, `${p.name}：知的跳躍（強）知性の臨界+1`); } if (strong && LS === 'gem') addGem(st, p, 'intel', 1, '知的跳躍（強）'); } // T12（第69部 3a）：強＝+1 段＋ゲート+1
-    if (tid === 'JS' && starOn(st) && RS(p).star.jump === 'half') { if (opt.jsPay !== undefined) starJumpDo(st, p, strong, opt.jsPay, opt.jsPros); else if (starJumpOpts(st, p).length) p.pending.push({ type: 'starJump', strong }); else log(st, p.id, `${p.name}：${G.STAR_JUMP_NAME}で${G.STAR_NAME}を進められない（払える額がない・Lv6 には入れない）`); } // T27（O-27）：片方 1.5 倍払い（取得の場で選ぶか、保留で選ぶ）
-    else if (tid === 'JS' && starOn(st)) { if ((p.star | 0) + 1 < STAR_MAX || !RS(p).star.top) { if ((p.star | 0) < STAR_MAX) starStep(st, p, [], G.STAR_JUMP_NAME, { noFirst: true }); } if (strong) { addGem(st, p, 'body', 1, `${G.STAR_JUMP_NAME}（強）`); p.starGem = (p.starGem || 0) + 1; } } // T26（O-26）：星渡り＝条件カードの額を払わず +1 段（最上段＝Lv6 には入れない・着いた段の痕跡は得る・先駆は取らない）／強は痕跡+1
     if (tid === 'JB' && RS(p).jbInv) { const k = RS(p).jbInv[strong ? 0 : 1]; p.lInvested = (p.lInvested || 0) + k; if (RS(p).bodyBulkLv4 && k >= RS(p).bodyBulkLv4) p.lBulk = true; /* O-30 回答 1＝ア：強 +3 は 3 個を同時に投入した扱い（身体 Lv4 のまとめ払いも満たす）・弱 +2 は満たさない */ log(st, p.id, `${p.name}：身体覚醒（${strong ? '強' : '弱'}）＝生命核の投入 +${k}（投入 ${p.lInvested}・生命核は減らない）`); if (strong && LS === 'gem') addGem(st, p, 'body', 1, '身体覚醒（強）'); } // T29（O-30 ⑥）：段は上げない（投入数で通常の自動進化）
     else if (tid === 'JB') { if (p.lv.body < jmax) advanceTrack(st, p, 'body', '身体覚醒'); if (leap2('body')) advanceTrack(st, p, 'body', '身体覚醒'); if (strong && LS === 'res') { p.L += 1; log(st, p.id, `${p.name}：身体覚醒（強）L+1`); } if (strong && LS === 'gate') { p.gateBonus = p.gateBonus || {}; p.gateBonus.body = (p.gateBonus.body || 0) + 1; log(st, p.id, `${p.name}：身体覚醒（強）身体の臨界+1`); } if (strong && LS === 'gem') addGem(st, p, 'body', 1, '身体覚醒（強）'); }
     }
     const n = traitCountC(p); if (!opt.swap) { const n0 = n - (tid === 'JI' ? 1 + jiExtra(p) : 1); (RS(p).traitCoef || [4, 8]).filter(t => t > n0 && t <= n).forEach(t => addUpgrade(st, p, `形質${t}枚目`)); } // T29（O-30 ⑤）：知的跳躍は 3／6 枚目を飛び越えることがある（他の形質は 1 枚＝従来の一致と同じ）
     if (p.intel4Vg && !opt.swap) { const k = Math.floor(n / 3) - (p.intel4VgN || 0); if (k > 0) { p.gemsets += k; p.intel4VgN = (p.intel4VgN || 0) + k; log(st, p.id, `${p.name}：祝福+${k}（知性 Lv4：形質${n}枚目）→ 祝福 ${p.gemsets}`); } } // T10 知性 Lv4。2026-11-10 v3.94 O-11：形質の取得で Lv4 に上がった（跳躍）とき、到達時の一括（枚数÷3）とこの「3 の倍数枚目 +1」が同じ枚数で二重に入っていた → 受け取り済みの回数（intel4VgN）との差だけ渡す
+  }
+  function instantFx(st, p, tid, strong, opt) { // 取得時の効果のうち、選択や払いがあるもの（共鳴・脱皮・星渡）
+      if (tid === 'NK') { addShield(st, p, 1, '共鳴'); if (strong && RS(p).nkCoop) gainRes(p, 'coop', RS(p).nkCoop); } // T44（O-79）共鳴：合流進出 1 回（社会 Lv3★ と同じ）＋強は協調+2
+      if (tid === 'NW' && RS(p).nwMolt) { const M = RS(p).nwMolt, mx = M.max[strong ? 0 : 1]; if (opt.molt !== undefined) moltDo(st, p, mx, opt.molt); else if (p.E >= M.E) p.pending.push({ type: 'molt', max: mx }); else log(st, p.id, `${p.name}：脱皮で払える E がない（E${M.E} ごとに痕跡+1）`); } // T51（O-99）脱皮：取った手の中で払う（取得の場で決めるか、保留で選ぶ）
+      if (tid === 'JS' && starOn(st) && RS(p).star.jump === 'half') { if (opt.jsPay !== undefined) starJumpDo(st, p, strong, opt.jsPay, opt.jsPros); else if (starJumpOpts(st, p).length) p.pending.push({ type: 'starJump', strong }); else log(st, p.id, `${p.name}：${G.STAR_JUMP_NAME}で${G.STAR_NAME}を進められない（払える額がない・Lv6 には入れない）`); } // T27（O-27）：片方 1.5 倍払い（取得の場で選ぶか、保留で選ぶ）
+      else if (tid === 'JS' && starOn(st)) { if ((p.star | 0) + 1 < STAR_MAX || !RS(p).star.top) { if ((p.star | 0) < STAR_MAX) starStep(st, p, [], G.STAR_JUMP_NAME, { noFirst: true }); } if (strong) { addGem(st, p, 'body', 1, `${G.STAR_JUMP_NAME}（強）`); p.starGem = (p.starGem || 0) + 1; } } // T26（O-26）：星渡り＝条件カードの額を払わず +1 段（最上段＝Lv6 には入れない・着いた段の痕跡は得る・先駆は取らない）／強は痕跡+1
   }
   function moltDo(st, p, max, n) { const M = RS(p).nwMolt; n = n | 0; if (n < 0 || n > max) throw new Error(`脱皮で払えるのは ${max} 回までです`); if (p.E < n * M.E) throw new Error(`エネルギーが足りません（脱皮 ${n} 回で E${n * M.E}）`); if (!n) { log(st, p.id, `${p.name}：脱皮で払わない`); return; } p.E -= n * M.E; p.nwN = (p.nwN || 0) + n; addGem(st, p, 'body', n, `脱皮（E${n * M.E}）`); } // T51（O-99）
   function removeTrait(st, p, tid) {
@@ -1770,7 +1774,7 @@
     let passive = sp.passive, hint = sp.hint;
     if (id === 'manta' && mod.stock) { const pP = mod.mantaP !== undefined ? mod.mantaP : 10, iE = mod.mantaIncE !== undefined ? mod.mantaIncE : 1; passive = [pP ? `P+${pP}` : null, iE ? `E収入+${iE}（恒久）` : null].filter(Boolean).join(' ＋ ') || '初期資源が多い（何にでも伸ばせる）'; hint = '初期資源が全種類多く、最初の手番から形質・器官・進化のどれにも手が届く。何にでも伸ばせる万能型。'; } const type = (id === 'manta' && mod.stock) ? '万能' : sp.type;
     if (id === 'ant' && mod.coop !== undefined) passive = `協調${mod.coop}でスタート`;
-    if (id === 'arm' && RS(st).armTraitMax) passive = RS(st).basicMax ? '場にある基本形質（取得時に効果が出るものを除く）1 枚を強で取得済みでスタート' : `コストG${RS(st).armTraitMax}以下の形質1枚を取得済みでスタート`; // T55（O-147）
+    if (id === 'arm' && RS(st).armTraitMax) passive = RS(st).basicMax ? (RS(st).armFxR1 ? '場にある基本形質 1 枚を強で取得済みでスタート（取得時の効果は R1 の収入のときに起こす）' : '場にある基本形質（取得時に効果が出るものを除く）1 枚を強で取得済みでスタート') : `コストG${RS(st).armTraitMax}以下の形質1枚を取得済みでスタート`; // T55（O-147）
     const ss = (RS(st).speciesStart || {})[id] || null; // T43（O-78）：初期の痕跡・祝福（あれば手番値は出さない）
     return { name: sp.name, type, order: sp.order, stock: { E: stock.E, G: stock.G, P: stock.P }, L: mod.L || 0, passive, hint, gem: ss ? ss.gem || 0 : null, bless: ss ? ss.bless || 0 : null };
   }
