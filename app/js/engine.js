@@ -859,6 +859,8 @@
 
   // 器官建造： {organ, useL, li2Res, li3Res, bonus}
   ACTIONS.organ = (st, p, a) => doOrgan(st, p, a, null);
+  // O-163（2026-12-03）：急速形成・器官の恩寵（系統）で連結の資源を 1 枚ごとに＝liResBy {Li2:'E', Li3:'G'}。無ければ liRes 1 つ（前の版の保存）
+  const liResOf = (a, id) => (a.liResBy && a.liResBy[id]) || a.liRes;
   // 一気立て（T14・第71部 §7・§14・ユーザー決定「制限なし」）： {organs:[id,...]（同じ系統・階層順・2〜max 枚）, useL, liRes}。各々の値段・後追い料・建造時効果あり。W は 1 個（1 枚目で使用）
   ACTIONS.burst = (st, p, a) => {
     const B = RS(p).burst; if (!B) throw new Error('この数値セットに急速形成はありません'); const mx = B.max || 3;
@@ -870,7 +872,7 @@
     p.uses.burst = (p.uses.burst || 0) + 1; p.round.burst = (p.round.burst || 0) + 1;
     const fd = !!RS(p).burstFirstDiff; const bmu = RS(p).burstMul || 0; /* T55（O-147）：1 枚目は 1 枚の額・2 枚目から burstMul 倍 */ // O-62（T34）：1 枚目は通常の形成と同じ額（形成済みの続きなら差額）・2 枚目からは定価
     let useL = a.useL | 0; const e0 = p.E, g0 = p.G, L0 = useL; let totE = 0, totG = 0; { const q = clone(p); ids.forEach((id, i) => { const c = organCost(st, q, id, !(fd && !i), false, i ? bmu : 0); if (c) { totE += c.E; totG += c.G; q.organs.push({ id, strong: true }); } }); } // 2026-11-09 ユーザー指摘：不足のメッセージが 1 枚ぶんの値段だった → 合計で出す
-    let at = ids[0]; try { ids.forEach((id, i) => { at = id; const c = organCost(st, p, id, !(fd && !i), false, i ? bmu : 0); if (!c) throw new Error(`${id} は今は形成できません（系統内は形態の順）`); const lk = Math.min(useL, Math.ceil(Math.max(0, c.E - p.E) / (p.lValue || sc(p, 3)))); useL -= lk; doOrgan(st, p, { organ: id, useL: lk, li2Res: a.liRes || a.li2Res, liRes: a.liRes, li3Res: a.liRes || a.li3Res, full: !(fd && !i), mul: i ? bmu : 0, burstHead: !i }, i ? 'chain' : null); }); }
+    let at = ids[0]; try { ids.forEach((id, i) => { at = id; const c = organCost(st, p, id, !(fd && !i), false, i ? bmu : 0); if (!c) throw new Error(`${id} は今は形成できません（系統内は形態の順）`); const lk = Math.min(useL, Math.ceil(Math.max(0, c.E - p.E) / (p.lValue || sc(p, 3)))); useL -= lk; const lr = liResOf(a, id); doOrgan(st, p, { organ: id, useL: lk, li2Res: lr || a.li2Res, liRes: lr, li3Res: lr || a.li3Res, full: !(fd && !i), mul: i ? bmu : 0, burstHead: !i }, i ? 'chain' : null); }); }
     catch (e) { if (!/が足りません/.test(e.message)) throw e; const lv = p.lValue || sc(p, 3); throw new Error(`急速形成（${ids.join('→')}）は合計 E${totE}+G${totG}${bmu ? `（2 枚目から ${bmu} 倍）` : fd ? '' : '（定価）'}。所持 E${e0}・G${g0}${L0 ? `＋生命核${L0}（=E${L0 * lv}）` : ''}では ${at} の形成で${/遺伝子/.test(e.message) ? 'G' : 'E'}が足りません${!/遺伝子/.test(e.message) && p.L > L0 && !RS(p).noLSub ? `（生命核1=E${lv}で補えます）` : ''}`); }
     log(st, p.id, `${p.name}：急速形成（${G.LINEAGES[lin]}系統 ${ids.length} 枚・ワーカー 1）`);
     return true;
@@ -1371,7 +1373,7 @@
       if (p.G < g1) throw new Error(`Gが足りません（G${g1}）`);
       claimSlot(st, p, a.slot, {}); useToken(p, false); const r = payE(p, e1, a.useL); p.G -= g1;
       log(st, p.id, `${p.name}：器官の恩寵（${G.LINEAGES[lin]}・${RS(p).organCumulative ? '1 段目の定価 ' : ''}E${r.E}${r.L ? '+L' + r.L : ''}+G${g1}）で ${ids.join('・')} を形成`);
-      ids.forEach((id, i) => doOrgan(st, p, { organ: id, li2Res: a.liRes || a.li2Res, liRes: a.liRes, li3Res: a.liRes || a.li3Res, regimeRes: a.regimeRes }, i ? 'freeChain' : 'free'));
+      ids.forEach((id, i) => { const lr = liResOf(a, id); doOrgan(st, p, { organ: id, li2Res: lr || a.li2Res, liRes: lr, li3Res: lr || a.li3Res, regimeRes: a.regimeRes }, i ? 'freeChain' : 'free'); });
       return true;
     }
     if (def.kind === 'organ') { // 器官の恩寵：器官1枚を無料（後追い料なし）＋同じ手番にもう1枚を半額
