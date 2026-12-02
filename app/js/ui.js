@@ -428,14 +428,19 @@
   }
 
   // ---------- 画面：プレイ ----------
+  // O-164（2026-12-03）：個人の盤面は「この端末で操作する人」を映したまま。ほかの人（AI・他端末）の手番では切り替えない。同じ端末の次の人の手番では切り替える。全員 AI の観戦は手番の人
+  let homePid = null, wasMyTurn = false;
+  function boardPid(cur) { if (mine(cur.id)) return (homePid = cur.id); const hs = myHumanPids(); if (!hs.length) return cur.id; if (homePid === null || !hs.includes(homePid)) homePid = hs[0]; return homePid; }
   function renderPlay(root) {
     const p = G.cur(st); const can = mine(p.id);
+    { const mt = myTurnNow(); if (mt && !wasMyTurn) { const back = $('#modal'); if (back.querySelector('.boardview')) { back.classList.remove('open'); back.onclick = null; back.innerHTML = ''; } } wasMyTurn = mt; } // O-164：ほかの人の盤面（見るだけ）を開いている間に自分の手番が来たら閉じる
+    const bp = st.players[boardPid(p)];
     if (st.pendingUndo) root.appendChild(renderUndoBanner());
     const un = renderUndoNotice(); if (un) { root.appendChild(un); if (renderUndoNotice._toasted !== st.undoInfo.key) { renderUndoNotice._toasted = st.undoInfo.key; toast('あなたの行動が巻き戻されました', true); } }
     const grid = h('div', { class: 'grid' + (can ? '' : ' ro') });
     const tabs = h('div', { class: 'tabs' }, h('button', { class: tab === 'organ' ? 'on' : '', onclick: () => { tab = 'organ'; render(); } }, '器官の場'), h('button', { class: tab === 'trait' ? 'on' : '', onclick: () => { tab = 'trait'; render(); } }, '形質プール'));
     { const colS = h('div', { class: 'col shared' }, renderRoundTrack(), renderTracks(p, can), renderExcl(p, can), renderShared(p, can), tabs, (tab === 'organ' || boardOn()) ? renderOrganField(p, can) : null, (tab !== 'organ' || boardOn()) ? renderTraitPool(p, can) : null); grid.appendChild(boardOn() ? h('div', { class: 'bdscroll' }, colS) : colS); } // O-57：盤では器官の場と形質プールを両方出す // O-59：盤は横に送れる枠に入れる
-    grid.appendChild(h('div', { class: 'col me' }, renderPlayer(p, can), isOnline() ? renderSeatsMini() : null, renderOthers(p), renderLog()));
+    grid.appendChild(h('div', { class: 'col me' }, renderPlayer(bp, bp.id === p.id && can), isOnline() ? renderSeatsMini() : null, renderOthers(bp), renderLog()));
     root.appendChild(grid);
     const pend = p.pending[0];
     if (pend && can) handlePending(p, pend);
