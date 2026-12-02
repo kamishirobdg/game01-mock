@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const G = globalThis.G1; if (!G) return;
-  const SETS = ['t33', 't34', 't35', 't36', 't37', 't37h', 't38', 't39', 't40', 't41', 't42', 't43', 't44', 't45', 't46', 't47', 't48', 't49', 't50', 't51', 't52', 't53', 't54', 't55', 't56', 't57', 't58', 't59', 't60']; // O-160：T60 // O-157：T59 // O-154：T58 // O-151：T57 // O-149：T56 // O-147：T55 // O-145：T54 // O-137：T53 // O-108：T52 // O-51（v3.128）：T33 の数値で書く（T32 以前は文字の表示）・O-62（v3.142）：T34 は T33 と同じ数値・v3.159：T38（v3.158 で抜けていた）・T39
+  const SETS = ['t33', 't34', 't35', 't36', 't37', 't37h', 't38', 't39', 't40', 't41', 't42', 't43', 't44', 't45', 't46', 't47', 't48', 't49', 't50', 't51', 't52', 't53', 't54', 't55', 't56', 't57', 't58', 't59', 't60', 't61']; // O-167：T61 // O-160：T60 // O-157：T59 // O-154：T58 // O-151：T57 // O-149：T56 // O-147：T55 // O-145：T54 // O-137：T53 // O-108：T52 // O-51（v3.128）：T33 の数値で書く（T32 以前は文字の表示）・O-62（v3.142）：T34 は T33 と同じ数値・v3.159：T38（v3.158 で抜けていた）・T39
   const ORGAN = {
     Mg1: '手 +E6', Mg2: '! +E6 ; 手 +E3 +G3', Mg3: '手 +all4 ; ∞ =organ1',
     Tl1: '! +G6 ; ∞ ↓trait:G:6', Tl2: '! +G9 ; ! @traitw! $0 … ; ∞ ↓trait:G:9', Tl3: '! @trait! $0 … ; ∞ ↓trait:G:12',
@@ -72,6 +72,7 @@
   OV.t58 = OV.t57; // O-154：種族の初期資源だけ（記号は T57 のまま）
   OV.t59 = OV.t58; // O-157：種族の初期の痕跡と資源だけ（記号は T57 のまま）
   OV.t60 = OV.t59; // O-160：九腕の初期形質の候補と取得時の効果の時機だけ（記号は T57 のまま）
+  OV.t61 = Object.assign({}, OV.t60, { organ: Object.assign({}, OV.t60.organ, { SpE: '手 +E6 /organ', SpG: '手 +G2 /organ' }) }); // O-167：特殊器官の量（蓄電嚢 E+6・遺伝嚢 G+2）
   function txt(st, s) {
     if (!s) return s; const R = R_(st); s = G.txt(st, s);
     s = String(s).replace(/(大量消費|淘汰)-5/g, (m, w) => w + '-' + R.massDiscLv).replace(/排他無視\+-5/g, '排他無視+-' + R.massDiscLv).replace(/-6P/g, '-' + R.mcDisc + 'P').replace(/-8P/g, '-' + R.mbDisc + 'P');
