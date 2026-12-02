@@ -527,6 +527,7 @@
     }
     // 全員使い切り → ラウンド終了
     if (st.round >= (RS(st).rounds || G.ROUNDS)) { endGame(st); return; }
+    if (st._tag) st._pre = { n: st.log.length, s: st.players.map(q => snapRow(st, q)) }; // O-166：ラウンドの終わりと次の収入の前の値（CSV のラウンド最後の手の行）
     startRound(st);
   }
 
@@ -1604,16 +1605,15 @@
       case 'startTrait': chooseStartTrait(st, e.pid, e.trait); return;
       case 'draft': draftCards(st, e.pid, e.cards); return;
       case 'finish': finishSetup(st); return;
-      default: { const b = st.phase === 'play' ? st.players.map(q => score(st, q).total) : null, n0 = st.log.length; apply(st, e); if (b) tagLog(st, n0, b); }
+      default: { const b = st.phase === 'play' ? st.players.map(q => score(st, q).total) : null, n0 = st.log.length; st._tag = !!b; try { apply(st, e); } finally { st._tag = false; } if (b) tagLog(st, n0, b); delete st._pre; }
     }
   }
   // O-120：その手で出たログの行に、行の人の手の後の点と資源（s）を付け、人ごとに 1 行（その人の act の行・無ければ最初の行）にその手で増えた点（d）を付ける。CSV と画面のログが読む。rebuild（applyEntry）だけが通る＝AI の試しには掛からない
-  function tagLog(st, n0, b) {
-    const after = {}, done = {};
-    for (let i = n0; i < st.log.length; i++) { const l = st.log[i], id = l.p; if (id === null || id === undefined || !st.players[id]) continue;
-      if (!after[id]) { const q = st.players[id], sc0 = score(st, q); after[id] = { t: sc0.total, E: q.E, G: q.G, P: q.P, L: q.L, g: sc0.real, v: sc0.vg, pr: sc0.coef2 ? sc0.cfB : sc0.cf, ma: sc0.coef2 ? sc0.cfC : '' }; }
-      l.s = after[id]; }
-    for (let i = n0; i < st.log.length; i++) { const l = st.log[i], id = l.p; if (!after[id] || done[id]) continue; const first = st.log.slice(n0).find(x => x.p === id && x.kind === 'act') || st.log.slice(n0).find(x => x.p === id); first.d = after[id].t - b[id]; done[id] = true; }
+  function snapRow(st, q) { const sc0 = score(st, q); return { t: sc0.total, E: q.E, G: q.G, P: q.P, L: q.L, g: sc0.real, v: sc0.vg, pr: sc0.coef2 ? sc0.cfB : sc0.cf, ma: sc0.coef2 ? sc0.cfC : '' }; }
+  function tagLog(st, n0, b) { // O-166：ラウンドの終わりより前の行は、ラウンドの終わりと次の収入の前の値（st._pre）
+    const after = {}, done = {}, pre = st._pre; const snapAt = (i, id) => { if (pre && i < pre.n) return pre.s[id]; if (!after[id]) after[id] = snapRow(st, st.players[id]); return after[id]; };
+    for (let i = n0; i < st.log.length; i++) { const l = st.log[i], id = l.p; if (id === null || id === undefined || !st.players[id]) continue; l.s = snapAt(i, id); }
+    for (let i = n0; i < st.log.length; i++) { const l = st.log[i], id = l.p; if (id === null || id === undefined || !st.players[id] || done[id]) continue; const first = st.log.slice(n0).find(x => x.p === id && x.kind === 'act') || st.log.slice(n0).find(x => x.p === id); first.d = first.s.t - b[id]; done[id] = true; }
   }
   // meta.undoMode: 'free'（誰でも即時）／'approve'（他の参加者全員の undoOk で成立）
   // opts.otherUids(uid) => そのuid以外の参加者uid一覧。opts.oks(entryId) => そのアンドゥ要求に対する承認uid一覧
