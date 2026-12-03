@@ -537,7 +537,7 @@
     const c2 = RS(p).coef2;
     if (c2) { // C2：繁殖は繁栄度へ、それ以外は成熟度へ（コマは触らない）
       const isB = /繁殖/.test(why);
-      if (isB) { p.breedUps = (p.breedUps || 0) + 1; log(st, p.id, `${p.name}：${why} → 繁栄度 ×${coefB(p)}`);  oracleHit(st, p, 'OBR'); sporeHit(p, why); }
+      if (isB) { const cb0 = coefB(p); p.breedUps = (p.breedUps || 0) + 1; log(st, p.id, `${p.name}：${/^繁殖×\d+$/.test(why) ? `繁殖×${cb0}` : why} → 繁栄度 ×${coefB(p)}`); /* O-171：左は上げる前の繁栄度（前は 3＋繁殖の段数＝星海の先駆の繁栄度を数えず、2 段で「×4 → ×4」に見えた） */  oracleHit(st, p, 'OBR'); sporeHit(p, why); }
       else { if ((p.collectUps || 0) >= (c2.collectMax || 4)) { log(st, p.id, `（成熟度は上限×${(c2.collectBase || 3) + (c2.collectMax || 4)}のため ${why} の+1は無効）`); return; } p.collectUps = (p.collectUps || 0) + 1; log(st, p.id, `${p.name}：${why} → 成熟度 ×${coefC(p)}`); }
       p.upgrades += 1; return;
     }
