@@ -47,7 +47,7 @@
       case 'flSwap': return first(st, [p.E > p.G + G.sc(st, 4) ? R({ dir: 'EG', n: Math.min(pd.max, 2) }) : null, R({ skip: true })]);
       case 'diIncome': { const D = RSo(st).diPay || {}; const e = !!G.organ(p, 'Di1') && D.Di1 && p.P - D.Di1.P >= 30; const g = !!G.organ(p, 'Di2') && D.Di2 && p.P - (e ? D.Di1.P : 0) - D.Di2.P >= 30; return R({ e, g }); } // T49（O-91）消化：払っても P が 30 以上残るなら払う（消化膜が先）
       case 'molt': { const opts = []; for (let n = 0; n <= pd.max; n++) opts.push(R({ n })); let best = opts[0], bv = -Infinity; opts.forEach(a => { try { const s2 = G.tryApply(st, a); const v = evaluate(s2, s2.players[pid], W); if (v > bv) { bv = v; best = a; } } catch (e) {} }); return best; } // T51（O-99）脱皮：払う回数 0〜上限を試して評価が最も高いもの
-      case 'foresee': { let best = R({ pick: 's' }), bv = -Infinity; [R({ pick: 's' }), R({ pick: 'w' })].forEach(a => { try { const s2 = G.tryApply(st, a); const v = evaluate(s2, s2.players[pid], W); if (v > bv) { bv = v; best = a; } } catch (e) {} }); return best; } // T53（O-137）先見：強・弱の報酬を試して評価が高いほう
+      case 'foresee': { if (pd.star) return R({ pick: starPickAI(st, p, pd) }); /* T63（O-170）★の強を受ける人の選択＝ORDERS の目安 */ let best = R({ pick: 's' }), bv = -Infinity; [R({ pick: 's' }), R({ pick: 'w' })].forEach(a => { try { const s2 = G.tryApply(st, a); const v = evaluate(s2, s2.players[pid], W); if (v > bv) { bv = v; best = a; } } catch (e) {} }); return best; } // T53（O-137）先見：強・弱の報酬を試して評価が高いほう
       case 'cvIncome': if (pd.amt || pd.pick) { let best = R({ res: 'E' }), bv = -Infinity; ['E', 'G', 'P'].forEach(r => { const a = R({ res: r }); try { const s2 = G.tryApply(st, a); const v = evaluate(s2, s2.players[pid], W); if (v > bv) { bv = v; best = a; } } catch (e) {} }); return best; } /* T54（O-145）胞子：E・G・P を試して評価が高いほう */ return R({ res: p.E < G.sc(st, 6) ? 'E' : p.G < G.sc(st, 4) ? 'G' : 'P' });
       case 'lYield': { const pref = [p.E < G.sc(st, 6) ? 'E' : null, p.G < G.sc(st, 4) ? 'G' : null, 'E', 'G', 'P'].filter(Boolean).filter(r => pd.opts.includes(r)); return R({ res: pref[0] || pd.opts[0] }); }
       case 'wildColor': return R({ track: G.TRACKS.find(t => p.gems[t] === 0) || 'body' });
@@ -61,6 +61,14 @@
   // 2026-11-09 O-09：greedy と同じ規模補正をした重み（保留の解決で使う。W そのままだと E/G/P を規模ぶん高く見る）
   function scaledW(st) { const R = RSo(st), w = Object.assign({}, W), k = R.scale || 1; if (k !== 1) ['E', 'G', 'P'].forEach(r => { w[r] = w[r] / k; }); if (R.gToE) w.G = Math.max(w.G, w.E * R.gToE[1] / R.gToE[0]); return w; }
   // 特殊器官 id の残りの収入を E 換算で（E1＝1・G1＝1.5・P1＝0.6・協調1＝W.coopE）。器官の枚数は取得後の枚数＋1R あたり W.orgRate 枚の伸び（収入は各ラウンドの頭＝残り rem 回）
+  // T63（O-170）：★の強を受ける人が強・弱のどちらを取るか（ORDERS O-170 f の目安）。代謝 Lv3★＝残りの収入 3 回以上で強／代謝 Lv5★＝裏返しで増える 1 回ぶんの収入×残りの回数（1 手＝E20＝G12＝P30・協調 1＝1 手）が 1.7 手を超えれば強／知性 Lv3★＝無料で取れる基本形質が残っていれば強／社会 Lv3★＝強
+  function starPickAI(st, p, pd) {
+    const R = RSo(st), rem = (R.rounds || G.ROUNDS) - st.round, k = pd.track + pd.lv;
+    if (k === 'metab3') return rem >= 3 ? 's' : 'w';
+    if (k === 'metab5') { const n = G.organCountX(p); let hand = 0; p.organs.filter(o => o.special && !o.flip).forEach(o => { const f = (R.spInc || {})[o.id] || {}, b = (R.spIncB || {})[o.id] || {}; hand += ((b.E || 0) - (f.E || 0)) * n / 20 + ((b.G || 0) - (f.G || 0)) * n / 12 + ((b.P || 0) - (f.P || 0)) * n / 30 + ((b.coopFlat || 0) - (f.coopFlat || 0)); }); return hand * rem > 1.7 ? 's' : 'w'; }
+    if (k === 'intel3') { const mx = R.basicMax || 99, price = (t) => ((R.traitCosts || {})[t] || G.TRAITS[t].cost); return G.traitPool(st).some(t => !G.trait(p, t) && G.isBasic(st, t) && Math.min(...price(t)) <= mx) ? 's' : 'w'; }
+    return 's';
+  }
   function spIncomeE(st, p, id) {
     const R = RSo(st), v = (R.spInc || {})[id]; if (!v) return 0; const rem = (R.rounds || G.ROUNDS) - st.round; let e = 0, coopRoom = (R.coopMax || G.COOP_MAX || 99) - p.coop;
     for (let j = 1; j <= rem; j++) { const n = p.organs.length + 1 + W.orgRate * (j - 0.5); e += ((v.E || 0) * 1 + (v.G || 0) * 1.5 + (v.P || 0) * 0.6) * n; if (v.coop || v.coopFlat) { const c = Math.min(coopRoom, v.coopFlat || Math.floor(n * v.coop)); coopRoom -= c; e += c * W.coopE; } } // T18：coopFlat＝枚数によらない協調
