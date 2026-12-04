@@ -529,9 +529,7 @@
     btns.appendChild(h('button', { onclick: quit }, '退出／新規'));
     if (isOnline()) btns.appendChild(h('button', { title: 'このルームをサーバから削除して入口に戻る', onclick: deleteThisRoom }, 'ルーム削除'));
     hd.appendChild(btns);
-    const curPid = G.cur(st).id;
-    if (renderHeader._last !== undefined && renderHeader._last !== curPid) { toast(`${G.cur(st).name} の手番`); }
-    renderHeader._last = curPid;
+    // 2026-12-04 ユーザー：手番が移るたびの知らせ（「P2 の手番」）は出さない。だれの番かは手番順の札・帯・ログで見る
   }
   async function debugPanel() {
     if (!st || st.phase !== 'play') return; const p = G.cur(st);
