@@ -1,7 +1,7 @@
 /* O-57：グラフィックボード（盤の表示）。js/board.js が <html data-board="1"> を付けたときだけ当たる（一覧のときは 1 つも当たらない）。
    今の画面の部品をそのまま使い、共用の場を 1 枚の盤（案 A「生命の樹」）の形に並べる。盤は 1872×960 で設計し、--bz（board.js）で画面の幅に合わせる。
    作り：0 切り替え／1 盤の枠組み／2 進化トラック（縦に続く帯）／3 中央（生命核を囲む六角の枠・恩寵・淘汰）／4 何人でもの台／5 器官の場／6 形質／7 盤の下 */
-@import url(board_theme.css?v=5.29); /* 盤の案（地・枠・飾り・素材の 3 案・<html data-bdtheme> のときだけ当たる・2026-11-30） */
+@import url(board_theme.css?v=5.30); /* 盤の案（地・枠・飾り・素材の 3 案・<html data-bdtheme> のときだけ当たる・2026-11-30） */
 
 /* 0. 切り替え（標準でも出る・O-59 からどの幅でも）。盤の間は見た目と文字／アイコンの切り替えを隠す（盤は B・記号の表示の上に作ってある） */
 html[data-board] .skintog:not(.boardtog) { display:none; }
@@ -498,7 +498,7 @@ html[data-board] #app .grid {
   :root #hdr:has(> .turnbar) > .hbtns.menu, :root #hdr:has(> .turnbar) > .hbtns.menu.hidden { grid-area:3 / 1 / 4 / 4; display:flex; flex-wrap:nowrap; gap:5px; margin:0; min-width:0; overflow:hidden; }
   :root #hdr:has(> .turnbar) > .hbtns.menu button { font-size:12px; padding:2px 10px; white-space:nowrap; }
   :root #hdr:has(> .turnbar) .hmenu { display:none; }
-  :root #hdr:has(> .turnbar) > .turnbar { grid-area:2 / 4 / 4 / 5; align-self:stretch; box-sizing:border-box; margin:0; min-height:0; max-height:62px; padding:4px 12px; overflow-y:auto; display:flex; flex-direction:column-reverse; justify-content:flex-start; align-items:stretch; }
+  :root #hdr:has(> .turnbar) > .turnbar { grid-area:2 / 4 / 4 / 5; align-self:stretch; box-sizing:border-box; margin:0; min-height:0; height:62px; max-height:62px; /* 2026-12-04 ユーザー（ちらつき）：手の一覧が 1〜2 行のときに低くなってヘッダの高さが変わらないよう、高さを固定 */ padding:4px 12px; overflow-y:auto; display:flex; flex-direction:column-reverse; justify-content:flex-start; align-items:stretch; }
   :root #hdr:has(> .turnbar) > .turnbar.mine { justify-content:center; }
   :root #hdr:has(> .turnbar) > .turnbar .since { font-size:12px; line-height:1.35; margin:0; }
 }
