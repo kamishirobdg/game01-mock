@@ -435,11 +435,12 @@
     const p = G.cur(st); const can = mine(p.id);
     { const mt = myTurnNow(); if (mt && !wasMyTurn) { const back = $('#modal'); if (back.querySelector('.boardview')) { back.classList.remove('open'); back.onclick = null; back.innerHTML = ''; } } wasMyTurn = mt; } // O-164：ほかの人の盤面（見るだけ）を開いている間に自分の手番が来たら閉じる
     const bp = st.players[boardPid(p)];
+    const dp = can ? p : bp; // 2026-12-04 ユーザー：ほかの人の手番の間も、共用の場の表示（次の段・値段・自分の印・見込み）はこの端末で操作する人の値で描く（手番の人には切り替えない）。進み具合はログ・他プレイヤーの欄・手番順の札で見る
     if (st.pendingUndo) root.appendChild(renderUndoBanner());
     const un = renderUndoNotice(); if (un) { root.appendChild(un); if (renderUndoNotice._toasted !== st.undoInfo.key) { renderUndoNotice._toasted = st.undoInfo.key; toast('あなたの行動が巻き戻されました', true); } }
     const grid = h('div', { class: 'grid' + (can ? '' : ' ro') });
     const tabs = h('div', { class: 'tabs' }, h('button', { class: tab === 'organ' ? 'on' : '', onclick: () => { tab = 'organ'; render(); } }, '器官の場'), h('button', { class: tab === 'trait' ? 'on' : '', onclick: () => { tab = 'trait'; render(); } }, '形質プール'));
-    { const colS = h('div', { class: 'col shared' }, renderRoundTrack(), renderTracks(p, can), renderExcl(p, can), renderShared(p, can), tabs, (tab === 'organ' || boardOn()) ? renderOrganField(p, can) : null, (tab !== 'organ' || boardOn()) ? renderTraitPool(p, can) : null); grid.appendChild(boardOn() ? h('div', { class: 'bdscroll' }, colS) : colS); } // O-57：盤では器官の場と形質プールを両方出す // O-59：盤は横に送れる枠に入れる
+    { const colS = h('div', { class: 'col shared' }, renderRoundTrack(), renderTracks(dp, can), renderExcl(dp, can), renderShared(dp, can), tabs, (tab === 'organ' || boardOn()) ? renderOrganField(dp, can) : null, (tab !== 'organ' || boardOn()) ? renderTraitPool(dp, can) : null); grid.appendChild(boardOn() ? h('div', { class: 'bdscroll' }, colS) : colS); } // O-57：盤では器官の場と形質プールを両方出す // O-59：盤は横に送れる枠に入れる
     grid.appendChild(h('div', { class: 'col me' }, renderPlayer(bp, bp.id === p.id && can), isOnline() ? renderSeatsMini() : null, renderOthers(bp), renderLog()));
     root.appendChild(grid);
     const pend = p.pending[0];
@@ -687,7 +688,7 @@
     TRT: '形質獲得：形質プールのカードをクリック。強化は取得済みカードをクリック', TRT2: '形質獲得（割増枠・拡張x1）：通常コストに加えてラウンド数ぶんのEを支払う。形質プールのカードをクリック', GEM: '宝石セット得点カード：G(10−形質数・下限5)→祝福+1（自分専用）',
     BRD: '繁殖：Pを払って繁栄度+1（段数とコストは数値セットによる。T6以降は生命核L3でも可）', ORG: '器官形成：器官の場のカードをクリック', SCAN: '探索：E5→他プレイヤーの最高Lv×2の資源（自分は除く）', ADP: '適応進化：生命核1→Lv1のトラックを+1（ワーカー必須）', CNV: '資源変換：E2→G1／G2→E1／P8→E3／P8→G2', RSV: '予備動員：無料でE+2またはG+1',
   };
-  function viewerGain(p, id) { const q = viewP(p); if (q === p || !st || st.phase !== 'play') return null; const ti = st.turnOrder.indexOf(q.id); if (ti < 0) return null; try { return G.previewGain(Object.assign({}, st, { cur: ti }), sample(q, id), id === 'MI' ? { noTraitFx: true } : null); } catch (e) { return null; } } // 見ている人の手番だったら（使えないときは null）
+  function viewerGain(p, id) { const q = viewP(p); if (!st || st.phase !== 'play' || q.id === G.cur(st).id) return null; const ti = st.turnOrder.indexOf(q.id); if (ti < 0) return null; try { return G.previewGain(Object.assign({}, st, { cur: ti }), sample(q, id), id === 'MI' ? { noTraitFx: true } : null); } catch (e) { return null; } } // 見ている人の手番だったら（使えないときは null）
   function slotButton(p, can, s, onclick, extra) {
     const used = (s.id === 'GEM' && G.RULESETS[st.rules || 'v1'].gemsetShared) ? undefined : G.slotUsedBy(st, s.id); // 共用の宝石セットは使用済み表示なし
     const reason = !can ? roMsg : (s.id === 'TRT' || s.id === 'TRT2' || s.id === 'ORG' || s.id === 'TRK') ? null : (s.id === 'RST' && !restoreCands(p).length) ? '復元できる形質がありません（他の人が強で取った形質がない）' : (s.id === 'AMP' && !amplifyCands(p).length) ? `増幅できる器官がありません（対象＝${G.ampTargetText(st)}。形成と同時の増幅は器官の場から）` : (s.id === 'BST' && !burstCands(p).length) ? '急速形成できる系統がありません（同じ系統で続けて形成できる器官が 2 枚以上ない）' : check(sample(p, s.id));
@@ -696,7 +697,7 @@
     // 獲得量プレビュー：今この枠を使うと実際にいくつ得られるか（協調加算・群体のP・Pブースト等を含む）
     let d = null; if (can && !reason && (s.group === 'res' || s.group === 'mass' || s.id === 'GEM')) { d = G.previewGain(st, sample(p, s.id), s.id === 'MI' ? { noTraitFx: true } : null); }
     else if (!can && (s.group === 'res' || s.group === 'mass' || s.id === 'GEM')) d = viewerGain(p, s.id); // 2026-12-04 ユーザー（ちらつき）：ほかの人の手番も、この端末で見ている人が今使ったときの見込みを出す（手番が移るたびに見込みの行が消えて欄の高さが変わらないように）
-    const pq = d && !can ? viewP(p) : p; const pay = d && s.group === 'mass' && G.massCost(pq, s.id) > 0 ? { P: G.massCost(pq, s.id) } : null; // 2026-11-10 v3.93：淘汰は支払いと戻りを分けて表示
+    const pq = d && !can ? viewP(p) : p; /* p は描いている人（ほかの人の手番はこの端末の人） */ const pay = d && s.group === 'mass' && G.massCost(pq, s.id) > 0 ? { P: G.massCost(pq, s.id) } : null; // 2026-11-10 v3.93：淘汰は支払いと戻りを分けて表示
     const gain = d ? gainStr(d, pay) : null;
     const vq = viewP(p), R9 = G.RULESETS[st.rules || 'v1']; let mine = ''; // O-37（T30）：いまの自分の淘汰（代謝）の獲得量と内訳・淘汰 4 種のあと返る P
     if (s.id === 'MM' && R9.mmLv) { const g = G.mmGainOf(vq); mine += `\nいまの獲得量：E${g.E}＋G${g.G}（身体 Lv${vq.lv.body}・知性 Lv${vq.lv.intel}）`; }
@@ -745,7 +746,7 @@
     if (id === 'GTH') return { pid, type: 'gather', res: 'E' };
     return { pid, type: 'reserve', res: 'E' };
   }
-  function coreSpecies() { const q = st && st.phase === 'play' && !st.ended ? G.cur(st) : null; if (!q || !q.species) return null; const sp = G.speciesInfo(st, q.species); return h('div', { class: 'coresp p' + q.id, title: `手番：${q.name}（${sp.name}）` }, art(SPECIES_ART[q.species] || 'species_wing', 'portrait'), h('span', { class: 'cname' }, h('span', { class: 'mk p' + q.id }, q.id + 1), sp.name)); } // O-82：表示は盤の画面だけ（board.css）
+  function coreSpecies() { const q = st && st.phase === 'play' && !st.ended ? st.players[boardPid(G.cur(st))] : null; if (!q || !q.species) return null; const sp = G.speciesInfo(st, q.species); return h('div', { class: 'coresp p' + q.id, title: `${q.name}（${sp.name}）` }, art(SPECIES_ART[q.species] || 'species_wing', 'portrait'), h('span', { class: 'cname' }, h('span', { class: 'mk p' + q.id }, q.id + 1), sp.name)); } // O-82：表示は盤の画面だけ（board.css）。2026-12-04 ユーザー：手番の人ではなく、この端末で操作する人（個人の盤面と同じ人）の種族に固定
   function renderExcl(p, can) {
     const m4 = st.slotSet === 'm4';
     const x1 = st.ext === 'x1';
