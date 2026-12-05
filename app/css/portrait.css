@@ -1,0 +1,83 @@
+/* O-176（デザイン・2026-12-06）：a 案「肖像つきの個人盤」＋ユーザーの直し。js/portrait.js が足す絵の置き方と、盤の背景の簡素化。
+   1 個人ボードの肖像の札／2 他プレイヤーの顔・手番順の紋／3 祭壇の見出しの改行／4 盤の中央＝このラウンドの神託（盤のとき）／
+   5 盤の背景の簡素化（board.js の盤の案 flat＝簡素・flat2＝簡素＋方眼。既定は flat）。規則・数値・記号の並びは変えない */
+
+/* ---------- 1 個人ボードの肖像の札（PC 幅だけ。狭い幅では今の小さな絵のまま） ---------- */
+.ptport { display:none; }
+@media (min-width: 900px) {
+  #app .panel.player.hasport { position:relative; padding-left:248px; min-height:430px; }
+  #app .panel.player.hasport > .ptport { display:block; position:absolute; left:10px; top:10px; bottom:10px; width:224px; border-radius:14px; overflow:hidden; background:#0b0e12;
+    border:2px solid color-mix(in srgb, var(--pc, #e8c66a) 70%, #e8c66a); box-shadow:0 0 0 4px rgba(232,207,122,.14), 0 8px 20px rgba(0,0,0,.5); }
+  #app .panel.player.hasport > .ptport > .ptimg { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 10%; }
+  #app .panel.player.hasport > .ptport > .ptname { position:absolute; left:0; right:0; bottom:0; display:flex; align-items:center; gap:8px; padding:30px 10px 10px; background:linear-gradient(transparent, rgba(5,8,10,.92) 55%); color:#f3e3b0; font-size:16px; letter-spacing:2px; }
+  #app .panel.player.hasport > .ptport .ptemb { width:38px; height:38px; flex:none; }
+  #app .panel.player.hasport > .phead > img.art.portrait { display:none; } /* 見出しの小さな絵は札と同じなので隠す */
+}
+html[data-theme="light"] #app .panel.player.hasport > .ptport { border-color:#b8902f; }
+
+/* ---------- 2 他プレイヤーの顔・上の手番順の紋 ---------- */
+.panel.others .orow > .ptface { float:left; width:48px; height:48px; margin:0 10px 0 0; border-radius:50%; object-fit:cover; border:2px solid rgba(232,207,122,.75); }
+.panel.others .orow:has(> .ptface) { min-height:52px; overflow:hidden; }
+#hdr .order .chip > .ptchip { width:22px; height:22px; border-radius:50%; vertical-align:middle; margin:-3px 5px -3px -4px; }
+
+/* ---------- 3 祭壇：見出しの後ろの詳細（0/5・次 祝福+2）を改行して、払い口の幅を広げる ---------- */
+.pbrow.altars > b { flex-wrap:wrap; align-content:center; min-width:0; max-width:76px; row-gap:0; line-height:1.3; }
+.pbrow.altars > b .desc { flex-basis:100%; white-space:normal; }
+
+/* ---------- 4 盤の中央＝このラウンドの神託（R1〜R4・神託を入れた卓・盤の表示）。切り替え（神託／恩寵）は丸の上に小さく残す ---------- */
+html[data-board] #app .grid {
+  .panel.excl:has(.sgroup.oraface .orc.now) > .coresp { display:none; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .glabel { left:212px; top:296px; width:120px; height:auto; padding:0; border:0; background:none; text-align:center; z-index:3; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .glabel .oratog { --otg:24px; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .glabel .oratog button { height:22px; padding:0 9px; font-size:11px; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle, .panel.excl .sgroup.oraface:has(.orc.now) > .oracle:has(> .orc.orfx) { left:197px; top:325px; width:150px; height:150px; display:block; z-index:2; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:not(.now) { display:none; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now, .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now.orfx { width:150px; height:150px; box-sizing:border-box; border-radius:50%; padding:34px 12px 18px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    background:radial-gradient(circle at 50% 38%, #3a3112 0, #1a160a 62%, #0c0a05 100%); border:2px solid var(--bd-gold); box-shadow:0 0 0 4px rgba(0,0,0,.55), 0 0 24px rgba(232,207,122,.4); }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now > b { position:absolute; left:50%; top:14px; width:auto; height:20px; margin:0; padding:0 10px; transform:translateX(-50%); border-radius:999px; font-size:11px; letter-spacing:1px; white-space:nowrap; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now > b::after { content:' の神託'; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now .fxw { display:none; } /* ［このラウンドの間］は丸そのものが表すので省く */
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now svg.ic { width:22px; height:22px; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now .fxt > .pc.gain { font-size:17px; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now .fxt { gap:6px 2px; }
+}
+
+/* ---------- 5 盤の背景の簡素化：トラック・器官・形質・ラウンドの列・アクションの枠の絵（質感）を消し、色だけにする ---------- */
+html[data-board]:is([data-bdtheme="flat"], [data-bdtheme="flat2"]) #app .grid {
+  .lane:is(.lane-red, .lane-blue, .lane-white, .lane-green, .lane-star) { background-image:linear-gradient(180deg, color-mix(in srgb, var(--trk) 34%, #0b1014), color-mix(in srgb, var(--trk) 20%, #0b1014) 50%, color-mix(in srgb, var(--trk) 12%, #0b1014)); }
+  .lane .lane-lbl { background-image:linear-gradient(180deg, color-mix(in srgb, var(--trk) 62%, #000), color-mix(in srgb, var(--trk) 44%, #000)); }
+  .panel.excl .sgroup > .slot::after { background-image:radial-gradient(circle at 50% 19px, #061214 0 10px, color-mix(in srgb, var(--he) 70%, transparent) 10px 11.5px, transparent 12px), linear-gradient(180deg, var(--hf), color-mix(in srgb, var(--hf) 80%, #000)); background-size:auto; }
+  .panel.excl .sgroup > .slot.launchbtn::after { background-image:linear-gradient(180deg, var(--hf), color-mix(in srgb, var(--hf) 80%, #000)); }
+  .panel.excl .sgroup > .slot.locked::after { background:linear-gradient(45deg, transparent 44%, #ff6a5a 44% 56%, transparent 56%) 50% 9px / 20px 20px no-repeat, radial-gradient(circle at 50% 19px, #1a0e0e 0 7px, #ff6a5a 7px 10px, transparent 10.5px), linear-gradient(180deg, var(--hf), color-mix(in srgb, var(--hf) 80%, #000)); }
+  .ogrid.ofield > .ocard { background-image:linear-gradient(180deg, color-mix(in srgb, var(--lin) 42%, #0b1014), color-mix(in srgb, var(--lin) 28%, #0b1014)); }
+  .tgrid > .tcard { background-image:linear-gradient(180deg, color-mix(in srgb, var(--lin) 38%, #0b1014), color-mix(in srgb, var(--lin) 26%, #0b1014)); }
+  .panel.shared2 .sgroup > .slot { background-image:linear-gradient(180deg, #34553a, #263f2b); }
+  .rtrack { background:rgba(8,16,22,.8); }
+  :is(.panel.tracksp, .panel.ofieldp, .panel:has(> .tgrid)) { background:linear-gradient(180deg, rgba(14,30,36,.72), rgba(7,16,20,.7)); }
+  :is(.panel.ofieldp, .panel:has(> .tgrid)) > h3 { background:linear-gradient(180deg, rgba(20,44,46,.96), rgba(8,20,22,.96)); }
+  .panel.excl .sgroup:has(> .slot.locked) > .glabel { background:rgba(0,0,0,.45); }
+  .panel.excl .sgroup:has(> [data-slot="MB"]) > h4 { background:linear-gradient(180deg, rgba(60,26,20,.96), rgba(26,12,10,.96)); }
+}
+/* 方眼（flat2）：読むのを助ける最小限の飾り＝パネルの地にごく薄い方眼（観測の記録紙）・トラックは段ごとに地を交互に少し明るく（段の境目が追いやすい） */
+html[data-board][data-bdtheme="flat2"] #app .grid {
+  :is(.panel.tracksp, .panel.ofieldp, .panel:has(> .tgrid)) { background:linear-gradient(rgba(150,220,210,.05) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(150,220,210,.05) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(180deg, rgba(14,30,36,.72), rgba(7,16,20,.7)); }
+  .lane .lane-body > :is(.node, .slot.starstep):nth-child(even) { background-color:rgba(255,255,255,.045); }
+  .lane .lane-body::before { background:linear-gradient(180deg, color-mix(in srgb, var(--trk) 30%, transparent), color-mix(in srgb, var(--trk) 10%, transparent)); }
+}
+
+/* ---------- 6 R5（恩寵が開いたあと・恩寵の面）＝恩寵の 3 枠を盤の中央へ（2026-12-06 ユーザー決定「案 1」）。上の帯は空く・切り替え（神託／恩寵）は 3 枠の上に小さく ---------- */
+html[data-board] #app .grid {
+  .panel.excl:has(.sgroup.god > .glabel):not(:has(.sgroup.oraface)) > .coresp { display:none; }
+  .panel.excl .sgroup.god:has(> .glabel):not(.oraface) > .glabel { left:172px; top:262px; width:200px; height:auto; padding:0; border:0; background:none; text-align:center; line-height:24px; z-index:5; }
+  .panel.excl .sgroup.god:has(> .glabel):not(.oraface) > .glabel .oratog { --otg:24px; }
+  .panel.excl .sgroup.god:has(> .glabel):not(.oraface) > .glabel .oratog button { height:22px; padding:0 9px; font-size:11px; }
+  .panel.excl .sgroup.god:has(> .glabel):not(.oraface) > .slot { scale:.9; z-index:4; }
+  .panel.excl .sgroup.god:has(> .glabel):not(.oraface) > .slot:nth-of-type(1) { left:272px !important; top:340px !important; }
+  .panel.excl .sgroup.god:has(> .glabel):not(.oraface) > .slot:nth-of-type(2) { left:222px !important; top:427px !important; }
+  .panel.excl .sgroup.god:has(> .glabel):not(.oraface) > .slot:nth-of-type(3) { left:322px !important; top:427px !important; }
+}
+
+/* ---------- 7 盤の中央の生命核の絵（board/core.webp）を外す（2026-12-06 ユーザー「邪魔になりそう」）。線と輪（board_core.svg）だけ残す ---------- */
+html[data-board] #app .grid {
+  .panel.excl { background:url(board_core.svg) 0 0 / 544px 832px no-repeat; }
+}

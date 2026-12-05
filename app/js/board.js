@@ -13,10 +13,10 @@
   } catch (e) { }
   var root = document.documentElement, skinWas = null;
   // 盤の案（2026-11-30・地・枠・飾り・素材の 3 案＝css/board_theme.css）：?bdtheme=bio／tech／stone で選び、?bdtheme=0 で今の盤に戻す（端末に記憶 g01_bdtheme）
-  var THEMES = [['', '今', '今の盤'], ['bio', '生体', '案 1：細胞の網と脈の地・骨の縁'], ['tech', '機械', '案 2：星図の地・金属の縁と青い括弧'], ['stone', '石版', '案 3：化石を彫った石の地・金の縁']], theme = '';
-  function setTheme(v, keep) { theme = /^(bio|tech|stone)$/.test(v) ? v : ''; if (theme) root.setAttribute('data-bdtheme', theme); else root.removeAttribute('data-bdtheme'); if (!keep) try { if (theme) localStorage.setItem('g01_bdtheme', theme); else localStorage.removeItem('g01_bdtheme'); } catch (e) { }
+  var THEMES = [['flat', '簡素', '絵の質感を消して色だけ（既定・O-176）'], ['flat2', '方眼', '簡素＋パネルに薄い方眼・トラックの段を交互に（O-176）'], ['', '今', '今の盤'], ['bio', '生体', '案 1：細胞の網と脈の地・骨の縁'], ['tech', '機械', '案 2：星図の地・金属の縁と青い括弧'], ['stone', '石版', '案 3：化石を彫った石の地・金の縁']], theme = '';
+  function setTheme(v, keep) { theme = /^(bio|tech|stone|flat|flat2)$/.test(v) ? v : (v === '' || v === '0' ? '' : 'flat'); if (theme) root.setAttribute('data-bdtheme', theme); else root.removeAttribute('data-bdtheme'); if (!keep) try { localStorage.setItem('g01_bdtheme', theme || '0'); } catch (e) { }
     [].forEach.call(document.querySelectorAll('.bdthemetog button'), function (b) { b.className = b.getAttribute('data-v') === theme ? 'on' : ''; }); }
-  try { var tq = new URLSearchParams(location.search).get('bdtheme'); if (tq !== null) setTheme(tq); else setTheme(localStorage.getItem('g01_bdtheme') || '', true); } catch (e) { }
+  try { var tq = new URLSearchParams(location.search).get('bdtheme'); if (tq !== null) setTheme(tq); else setTheme(localStorage.getItem('g01_bdtheme') || 'flat', true); /* O-176：既定は簡素（記憶なし＝flat・「今」を選んだ人は '0' で覚える） */ } catch (e) { }
   // 恩寵枠（開く前）は小さくたたんでおく。見出しを押すと広げる／たたむ（端末に記憶 g01_grace＝1 で広げたまま）
   var GKEY = 'g01_grace', graceOpen = false; try { graceOpen = localStorage.getItem(GKEY) === '1'; } catch (e) { }
   function applyGrace() { if (graceOpen) root.setAttribute('data-grace', 'open'); else root.removeAttribute('data-grace'); }
