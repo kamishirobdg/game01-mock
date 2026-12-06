@@ -1,0 +1,53 @@
+/* O-57 の続き（デザイン・2026-12-07・ユーザーの返事 1〜4）：盤の表示の補い（js/board_extra.js と対）。規則・数値・記号の並びは変えない。
+   1 詳細の札（マウスを載せると出る）／2 先駆が取られた★の段は暗く（消さずに読める形）／3 神託のある卓は恩寵の面も中央へ（R1〜R4 は開く前の 3 枠を薄く）／4 「いつ」の凡例 */
+
+/* ---------- 1 詳細の札（body に付く＝盤の倍率に関係なく同じ大きさ） ---------- */
+.dcard { position:fixed; z-index:9999; width:max-content; max-width:360px; padding:10px 12px 10px; border-radius:12px; pointer-events:none;
+  background:linear-gradient(180deg, #16242b, #0b1418); color:#e8eef0; border:1.5px solid #e8cf7a; box-shadow:0 10px 28px rgba(0,0,0,.6); font-size:13px; line-height:1.5; }
+.dcard .dhd { font-size:15px; font-weight:700; letter-spacing:1px; color:#f3e3b0; margin-bottom:6px; }
+.dcard .dfx { display:flex; flex-direction:column; gap:4px; padding:6px 8px; margin-bottom:6px; border-radius:8px; background:rgba(255,255,255,.06); }
+.dcard .dfx .fx { display:flex; flex-direction:column; gap:3px; }
+.dcard .dfx .fxl { display:flex; flex-wrap:wrap; align-items:center; gap:3px; max-width:none; overflow:visible; white-space:normal; }
+.dcard .dfx .fxt { flex-wrap:wrap; overflow:visible; max-width:none; }
+.dcard .dfx .picto { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.dcard .dfx svg.ic { width:18px; height:18px; }
+.dcard .dtx > div { white-space:pre-wrap; }
+.dcard .dtx > .dfirst { display:none; } /* 1 行目は名前（見出しと同じ）なので省く */
+.dcard .dtx > .dng { margin-top:4px; color:#ff9a8a; font-size:12px; }
+html[data-theme="light"]:not([data-board]) .dcard { background:#fffdf6; color:#2a2a2a; border-color:#b8902f; }
+
+/* ---------- 2 先駆が取られた★の段：先駆の分を暗く・灰色に（字は読める濃さ）。後から先駆を得る手段があるので消さない ---------- */
+html[data-board] #app .grid {
+  .lane .node:has(small.first) .fxfirst,
+  .lane .node:has(small.first) .node-rew > .fx:first-child:has(.fxlab),
+  .lane-star .slot.starstep:has(> .fxstack > small.first) .fxfirst,
+  .lane-star .slot.starstep:has(> .fxstack > small.first) > .fxstack > .fx:has(.fxlab) { opacity:.5; filter:grayscale(1); } /* 2 行目＝星海の Lv3★・Lv5★（開発が先駆の行を残すようにしたら効く・O-183） */
+  .lane .node:has(small.first) .node-rew > .fx:first-child:has(.fxlab) .fxlab { background:#555; color:#ddd; text-decoration:line-through; }
+  .lane-star .slot.starstep:has(> .fxstack > small.first) > .fxstack > .fx:has(.fxlab) .fxlab { background:#555; color:#ddd; text-decoration:line-through; } /* 2026-12-07 開発（O-183 の公開の前）：星海の段の先駆の行は 2 番目の .fx なので :first-of-type では当たらなかった＝「先」の札のある .fx に当てる・札の取り消し線もトラックの段と同じに */
+}
+
+/* ---------- 3 神託のある卓：恩寵の面も中央の三角に（開く前は薄く・鍵の印のまま）。上の帯は空く ---------- */
+html[data-board] #app .grid {
+  .panel.excl:has(.sgroup > .glabel .oratog):not(:has(.sgroup.oraface)) > .coresp { display:none; }
+  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .glabel { left:172px !important; top:262px !important; width:200px !important; height:auto !important; padding:0 !important; border:0 !important; background:none !important; text-align:center; line-height:24px !important; z-index:5; }
+  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .glabel::after { content:none; }
+  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .glabel .oratog { --otg:24px; }
+  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .glabel .oratog button { height:22px; padding:0 9px; font-size:11px; }
+  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .slot { scale:.9; z-index:4; width:112px !important; height:98px !important; margin:-49px 0 0 -56px !important; }
+  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .slot:nth-of-type(1) { left:272px !important; top:340px !important; }
+  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .slot:nth-of-type(2) { left:222px !important; top:427px !important; }
+  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .slot:nth-of-type(3) { left:322px !important; top:427px !important; }
+  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .slot.locked { opacity:.62; }
+}
+
+/* ---------- 4 「いつ」の凡例：盤の中央の上の帯（神託・恩寵を中央へ寄せて空いた所） ---------- */
+.whenlg { display:none; }
+html[data-board] #app .grid .panel.excl > .whenlg { display:flex; position:absolute; left:22px; right:22px; top:12px; justify-content:center; flex-wrap:wrap; gap:6px 14px; padding:6px 12px; border-radius:999px; z-index:3; pointer-events:none;
+  background:rgba(6,14,22,.55); border:1px solid rgba(232,207,122,.25); color:#cfd8dc; font-size:12px; letter-spacing:1px; }
+html[data-board] #app .grid .panel.excl > .whenlg .wl { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+html[data-board] #app .grid .panel.excl > .whenlg .fxw { width:20px; height:20px; font-size:13px; margin:0; }
+html[data-board] #app .grid .panel.excl > .whenlg .fxw.w-perm { font-size:16px; }
+html[data-board] #app .grid .panel.excl > .whenlg .fxw svg.wi { width:13px; height:12px; }
+/* 神託の無い卓の R1〜R4：上の帯にたたんだ恩寵があるので、その下に置く（恩寵を広げている間は出さない） */
+html[data-board] #app .grid .panel.excl:has(> .sgroup > .slot.locked):not(:has(.glabel .oratog)) > .whenlg { top:50px; }
+html[data-board][data-grace="open"] #app .grid .panel.excl:has(> .sgroup > .slot.locked):not(:has(.glabel .oratog)) > .whenlg { display:none; }

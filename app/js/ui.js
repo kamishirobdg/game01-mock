@@ -59,7 +59,7 @@
   const coopBonus = () => pc('coop', '+', { cls: 'bonus', title: '協調加算：協調の数に応じて、この枠の資源が増える' });
   const fxOn = () => iconView() && !!G.FX && G.FX.on(st); // O-49：効果の記号（T32 のアイコン表示）
   // 星海の段（O-49）：記号の組み立ては fx.js（ガイドの一覧と同じ）。先駆・先着が決まった段はその人の名前
-  function starFx(lv, fb, fTxt) { const x = G.FX.star(st, lv, true); return h('div', { class: 'fxstack' }, ...x.parts.flatMap(pt => pt.first && fb !== undefined ? (x.top ? [G.FX.render(pt.lines, x.full, null), h('small', { class: 'first' }, fTxt)] : [h('small', { class: 'first' }, fTxt)]) : [G.FX.render(pt.lines, x.full, pt.label ? pt.label[0] : null)])); }
+  function starFx(lv, fb, fTxt) { const x = G.FX.star(st, lv, true); return h('div', { class: 'fxstack' }, ...x.parts.flatMap(pt => pt.first && fb !== undefined ? [G.FX.render(pt.lines, x.full, x.top ? null : (pt.label ? pt.label[0] : null)), h('small', { class: 'first' }, fTxt)] /* O-183（2026-12-07・ユーザー）：先駆が決まった後も先駆の記号の行を残し、後ろに「先駆：P○」（暗くする見た目は board_extra.css） */ : [G.FX.render(pt.lines, x.full, pt.label ? pt.label[0] : null)])); }
   // O-86：種族の能力＝［開始時］＋中身（全文はマウス）
   function spFx(id) { if (!fxOn()) return null; const sp = G.speciesInfo(st, id), R = G.RULESETS[st.rules || 'v1'], mod = (R.speciesMod || {})[id] || {}; const s = id === 'wing' ? '始 i:up.body ~Lv2' : id === 'arm' ? (R.basicMax ? '始 i:basic +traits1 …' : R.armTraitMax ? `始 $0 i:trait ≤G${R.armTraitMax}` : null) : id === 'ant' ? `始 +coop${mod.coop !== undefined ? mod.coop : 1}` : id === 'manta' && /^初期資源/.test(sp.passive) ? `始 +E${sp.stock.E} +G${sp.stock.G} +P${sp.stock.P}` : null; return s ? h('span', { class: 'spfx' }, G.FX.render([s], '特性：' + sp.passive)) : null; }
   function picto(id, p) {
