@@ -474,10 +474,12 @@
   }
   function entrySlot(e) { if (!e) return null; if (e.type === 'res' || e.type === 'tributeSlot') return e.slot; if (e.type === 'mass') return e.kind; if (e.type === 'organ') return 'OC_' + e.organ; if (e.type === 'trait') return 'TC_' + e.trait; const m = { breed: 'BRD', burst: 'BST', gather: 'GTH' }; if (e.type === 'track') return 'TRK_' + (e.track || 'body'); if (e.type === 'altar') return 'ALT_' + e.res; return m[e.type] || null; }
   let lastSeen = { key: null, t: 0 };
+  // O-185：このラウンドでその人が何手目か＝ラウンドの頭からコマを使った行動の数＋1（コマを使わない行動・手番なしは数えない。行動の後の選び途中は今の手のまま）
+  function turnNo(q) { let i = st.log.length - 1; while (i >= 0 && st.log[i].kind !== 'round') i--; let n = 0; for (let j = i + 1; j < st.log.length; j++) { const l = st.log[j]; if (l.kind === 'act' && l.p === q.id && !/ワーカー消費なし|手番なし/.test(l.msg)) n++; } const busy = q.pending && q.pending.length && !q.pending[0].pre; return n + (busy && n ? 0 : 1); }
   function turnBar() {
     const mt = myTurnNow(); document.title = (mt ? '● ' : '') + BASE_TITLE;
     const lm = lastOtherMove(); const out = h('div', { class: 'turnbar' + (mt ? ' mine' : '') });
-    if (mt) { const q = G.cur(st); const hs = myHumanPids(); out.appendChild(h('b', null, hs.length > 1 && !isOnline() ? `${q.name} の番です` : 'あなたの番です')); }
+    if (mt) { const q = G.cur(st); const hs = myHumanPids(); out.appendChild(h('b', null, hs.length > 1 && !isOnline() ? `${q.name} の番です` : 'あなたの番です', h('span', { class: 'tbrnd' }, `（R${st.round} ${turnNo(q)}手目）`))); } // O-185（2026-12-07 ユーザー）：盤のラウンドの列の代わりに、今のラウンドと何手目かを手番の帯に
     else if (st && st.phase === 'play' && !st.ended && isOnline()) { const q = G.cur(st); const s = Net.seats[q.id]; out.appendChild(h('span', { class: 'waitmv' }, h('span', { class: 'mk p' + q.id }, q.id + 1), ` ${q.name} の番${isBot(q.id) ? '（AI）' : s ? '' : '（空席）'}を待っています`)); } // O-48：ほかの人の番の間も誰を待っているかを出す
     { const rows = sinceRows(); if (rows && rows.some(r => !r.round)) { const box = h('div', { class: 'since' }); rows.forEach(r => box.appendChild(r.round ? h('div', { class: 'sv rd' }, `ラウンド ${r.round}`) : h('div', { class: 'sv' + (r.sub ? ' sub' : '') + (r.mine ? ' me' : '') }, h('span', { class: 'mk p' + r.p }, r.p + 1), h('b', null, st.players[r.p].name), ' ' + r.msg))); out.appendChild(box); setTimeout(() => { box.scrollTop = box.scrollHeight; }, 0); } } // O-50：自分の前回の手番から今までの手（「直前：」の 1 行を置き換え）
     if (lm) {
