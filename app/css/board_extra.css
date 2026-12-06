@@ -26,28 +26,72 @@ html[data-board] #app .grid {
   .lane-star .slot.starstep:has(> .fxstack > small.first) > .fxstack > .fx:has(.fxlab) .fxlab { background:#555; color:#ddd; text-decoration:line-through; } /* 2026-12-07 開発（O-183 の公開の前）：星海の段の先駆の行は 2 番目の .fx なので :first-of-type では当たらなかった＝「先」の札のある .fx に当てる・札の取り消し線もトラックの段と同じに */
 }
 
-/* ---------- 3 神託のある卓：恩寵の面も中央の三角に（開く前は薄く・鍵の印のまま）。上の帯は空く ---------- */
+/* ---------- 3 恩寵の面は中央の三角に（開く前は薄く・鍵の印のまま）。神託のある卓も無い卓も同じ（2026-12-07・配置 3-B で中央の上の帯がなくなるため、神託の無い卓も中央へ） ---------- */
 html[data-board] #app .grid {
-  .panel.excl:has(.sgroup > .glabel .oratog):not(:has(.sgroup.oraface)) > .coresp { display:none; }
-  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .glabel { left:172px !important; top:262px !important; width:200px !important; height:auto !important; padding:0 !important; border:0 !important; background:none !important; text-align:center; line-height:24px !important; z-index:5; }
-  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .glabel::after { content:none; }
-  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .glabel .oratog { --otg:24px; }
-  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .glabel .oratog button { height:22px; padding:0 9px; font-size:11px; }
-  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .slot { scale:.9; z-index:4; width:112px !important; height:98px !important; margin:-49px 0 0 -56px !important; }
-  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .slot:nth-of-type(1) { left:272px !important; top:340px !important; }
-  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .slot:nth-of-type(2) { left:222px !important; top:427px !important; }
-  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .slot:nth-of-type(3) { left:322px !important; top:427px !important; }
-  .panel.excl .sgroup:has(> .glabel .oratog):not(.oraface) > .slot.locked { opacity:.62; }
+  .panel.excl:has(.sgroup > .glabel):not(:has(.sgroup.oraface)) > .coresp { display:none; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .glabel { left:172px !important; top:262px !important; width:200px !important; height:auto !important; padding:0 !important; border:0 !important; background:none !important; text-align:center; line-height:24px !important; z-index:5; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .glabel::after { content:none; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .glabel .oratog { --otg:24px; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .glabel .oratog button { height:22px; padding:0 9px; font-size:11px; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot { scale:.9; z-index:4; width:112px !important; height:98px !important; margin:-49px 0 0 -56px !important; pointer-events:auto !important; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot:nth-of-type(1) { left:272px !important; top:340px !important; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot:nth-of-type(2) { left:222px !important; top:427px !important; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot:nth-of-type(3) { left:322px !important; top:427px !important; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot.locked { opacity:.62; }
 }
 
-/* ---------- 4 「いつ」の凡例：盤の中央の上の帯（神託・恩寵を中央へ寄せて空いた所） ---------- */
+/* ---------- 4 「いつ」の凡例：形質の見出しの右（配置 3-B） ---------- */
 .whenlg { display:none; }
-html[data-board] #app .grid .panel.excl > .whenlg { display:flex; position:absolute; left:22px; right:22px; top:12px; justify-content:center; flex-wrap:wrap; gap:6px 14px; padding:6px 12px; border-radius:999px; z-index:3; pointer-events:none;
-  background:rgba(6,14,22,.55); border:1px solid rgba(232,207,122,.25); color:#cfd8dc; font-size:12px; letter-spacing:1px; }
-html[data-board] #app .grid .panel.excl > .whenlg .wl { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
-html[data-board] #app .grid .panel.excl > .whenlg .fxw { width:20px; height:20px; font-size:13px; margin:0; }
-html[data-board] #app .grid .panel.excl > .whenlg .fxw.w-perm { font-size:16px; }
-html[data-board] #app .grid .panel.excl > .whenlg .fxw svg.wi { width:13px; height:12px; }
-/* 神託の無い卓の R1〜R4：上の帯にたたんだ恩寵があるので、その下に置く（恩寵を広げている間は出さない） */
-html[data-board] #app .grid .panel.excl:has(> .sgroup > .slot.locked):not(:has(.glabel .oratog)) > .whenlg { top:50px; }
-html[data-board][data-grace="open"] #app .grid .panel.excl:has(> .sgroup > .slot.locked):not(:has(.glabel .oratog)) > .whenlg { display:none; }
+html[data-board] #app .grid .panel:has(> .tgrid) > .whenlg { display:flex; position:absolute; right:18px; top:5px; gap:4px 12px; pointer-events:none; color:#cfd8dc; font-size:12px; letter-spacing:1px; }
+html[data-board] #app .grid .panel:has(> .tgrid) > .whenlg .wl { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+html[data-board] #app .grid .panel:has(> .tgrid) > .whenlg .fxw { width:18px; height:18px; font-size:12px; margin:0; }
+html[data-board] #app .grid .panel:has(> .tgrid) > .whenlg .fxw.w-perm { font-size:15px; }
+html[data-board] #app .grid .panel:has(> .tgrid) > .whenlg .fxw svg.wi { width:12px; height:11px; }
+
+/* ---------- 5 神託の面（R1〜R4）：中央の丸＝今のラウンド、その下にほかのラウンドの小さな札（2026-12-07 ユーザー「B」）。済んだラウンドは薄く。報酬はどれも +1 なので数は省き、行動と報酬の記号だけ ---------- */
+html[data-board] #app .grid {
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle { left:122px !important; width:300px !important; height:auto !important; display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important; justify-content:center !important; align-items:flex-start !important; gap:5px; padding-top:160px !important; box-sizing:border-box; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now { position:absolute; left:75px; top:0; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:not(.now) { display:flex !important; position:static; width:auto; height:28px; box-sizing:border-box; margin:0; padding:0 7px 0 4px; gap:3px; align-items:center; border-radius:9px; pointer-events:auto;
+    background:linear-gradient(180deg, #2e2a14, #1a170b); border:1.5px solid rgba(232,207,122,.6); box-shadow:0 2px 6px rgba(0,0,0,.55); }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:not(.now) > b { position:static; width:auto; height:auto; margin:0; padding:0 4px; transform:none; border-radius:6px; font-size:10px; line-height:16px; letter-spacing:0; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:not(.now) .fx, .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:not(.now) .fxl { display:flex; align-items:center; margin:0; padding:0; background:none; border:0; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:not(.now) :is(.fxw, .ic.each, .pc.gain > b) { display:none; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:not(.now) .fxt { display:flex; align-items:center; gap:1px; font-size:0; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:not(.now) .fxcond { display:inline-flex; align-items:center; gap:1px; font-size:0; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:not(.now) svg.ic { width:15px; height:15px; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:not(.now) .pc.gain { padding:0 1px; margin-left:3px; }
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.past { opacity:.45; filter:grayscale(.7); }
+}
+
+/* ---------- 6 配置 3-B（2026-12-07 ユーザー決定・見本 playtests/o183_screens/l6_u4sp.png）：
+   アクションの輪・淘汰・繁殖と採集を 0.85 倍で上へ寄せ、形質を中央と右の下いっぱいの帯に 4 列 × 5 段。
+   器官の場は右の上（札は今の大きさ）・その下の空きに特殊器官を常に出す（出し入れのボタンはなし） ---------- */
+html[data-board] #app .grid {
+  .panel.excl { transform:scale(.85); transform-origin:0 0; top:-57px !important; }
+  .col.shared > .panel.shared2 { transform:scale(.85); transform-origin:0 0; top:-108px !important; }
+  .rtrack { left:1075px !important; }
+  .panel.ofieldp { left:1330px !important; width:542px !important; height:638px !important; }
+  .ogrid.ofield { grid-template-columns:repeat(4, 128px) !important; }
+  .ogrid.ofield > .ocard { width:128px !important; }
+  .panel.ofieldp > .sptog { display:none !important; }
+  .panel.ofieldp > .owned { display:flex !important; flex-wrap:nowrap !important; left:10px !important; right:10px !important; width:auto !important; top:500px !important; height:128px !important; box-sizing:border-box; padding:6px 8px 8px !important; gap:6px !important; align-content:flex-start; background:rgba(46,36,12,.5) !important; box-shadow:none !important; border-color:rgba(201,162,74,.45) !important; z-index:2 !important; }
+  .panel.ofieldp > .owned > b { position:absolute; left:14px; top:-11px; flex:none !important; width:auto; padding:0 8px; border-radius:9px; background:#2e240c; font-size:12px !important; }
+  .panel.ofieldp > .owned > .tag.fxtag { flex:1 1 0 !important; max-width:20%; height:auto !important; align-self:stretch; margin-top:6px !important; }
+  .panel:has(> .tgrid) { left:844px !important; width:1028px !important; top:648px !important; height:312px !important; }
+  .panel > .tgrid { grid-template-columns:repeat(4, minmax(0, 1fr)) !important; grid-template-rows:repeat(5, 53px) !important; grid-auto-rows:53px !important; grid-auto-flow:column !important; column-gap:8px !important; row-gap:2px !important; }
+  .panel > .tgrid > .tcard { height:53px !important; grid-template-columns:30px auto minmax(0, 1fr) !important; grid-template-rows:19px 18px 14px !important; padding:1px 5px 1px 11px !important; }
+  .panel > .tgrid > .tcard :is(img.art, div.art) { grid-row:2 / 4 !important; width:28px !important; height:28px !important; }
+  .panel > .tgrid > .tcard > b { font-size:13.5px !important; line-height:16px !important; }
+  .panel > .tgrid > .tcard .hd .cost { font-size:12px !important; line-height:15px !important; }
+  .panel > .tgrid > .tcard > .fx { grid-row:2 !important; height:18px !important; }
+  .panel > .tgrid > .tcard > .fx .fxl, .panel > .tgrid > .tcard > .fx .fxl .pc { font-size:13px !important; }
+  .panel > .tgrid > .tcard > .fx :is(.pc, .fxper, .fxact) svg.ic, .panel > .tgrid > .tcard > .fx .fxt > svg.ic { width:15px !important; height:15px !important; }
+  .panel > .tgrid > .tcard > .fx .fxw { width:15px !important; height:15px !important; font-size:11px !important; }
+  .panel > .tgrid > .tcard > .fx .fxlab { font-size:9.5px !important; line-height:12px !important; min-width:13px !important; }
+  .panel > .tgrid > .tcard > .fx ~ .fx { grid-row:3 !important; height:14px !important; }
+  .panel > .tgrid > .tcard > .fx ~ .fx .fxl, .panel > .tgrid > .tcard > .fx ~ .fx .fxl .pc { font-size:12px !important; }
+  .panel > .tgrid > .tcard > .fx ~ .fx :is(.pc, .fxper, .fxact) svg.ic, .panel > .tgrid > .tcard > .fx ~ .fx .fxt > svg.ic { width:13px !important; height:13px !important; }
+  .panel > .tgrid > .tcard > .fx ~ .fx .fxw { width:13px !important; height:13px !important; font-size:10px !important; }
+  .panel > .tgrid > .tcard:has(.hd .sw.weak) > .fx ~ .fx { grid-row:2 !important; height:18px !important; }
+}

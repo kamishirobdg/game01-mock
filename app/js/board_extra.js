@@ -1,7 +1,7 @@
 // O-57 の続き（デザイン・2026-12-07）：盤の表示の補い。規則・機能には触らず、見た目と読みやすさだけ（css/board_extra.css が置き方を決める）。
 //   1 詳細の札：盤の段・枠・カードにマウスを載せると、名前・効果の記号（切らずに全部）・全文の札を出す（ブラウザの小さな title の代わり）
-//   2 「いつ」の凡例：盤の中央の上に、効果の行の頭の印（今すぐ・収入・ずっと・終了時・開始時・このラウンド）の意味を並べる
-//   3 神託のある卓では、恩寵の面も中央に寄せるので、開く前の恩寵をたたむ（<html data-grace>）のをやめて広げた形で出す
+//   2 「いつ」の凡例：形質の見出しの右に（配置 3-B）、効果の行の頭の印（今すぐ・収入・ずっと・終了時・開始時・このラウンド）の意味を並べる
+//   3 恩寵の面は中央に寄せるので、開く前の恩寵をたたむ（<html data-grace>）のをやめて広げた形で出す（神託の有無にかかわらず）
 // 描き直しのあとに足すものは MutationObserver の中でその場で付ける（遅らせると一度消えた画面が出てちらつく・O-176 の公開の知らせ）
 (function () {
   var root = document.documentElement;
@@ -17,16 +17,16 @@
     return b;
   }
   function legend() {
-    var pn = document.querySelector('#app .grid .panel.excl'); if (!pn || pn.querySelector(':scope > .whenlg')) return;
+    var pn = document.querySelector('#app .grid .tgrid'); pn = pn && pn.parentElement; if (!pn || pn.querySelector(':scope > .whenlg')) return;
     var d = document.createElement('div'); d.className = 'whenlg'; d.setAttribute('aria-label', '効果の行の頭の印');
     WHEN.forEach(function (w) { var i = document.createElement('span'); i.className = 'wl'; i.appendChild(badge(w[0], w[1])); var t = document.createElement('span'); t.textContent = w[2]; i.appendChild(t); d.appendChild(i); });
     pn.appendChild(d);
   }
 
-  // ---------- 3 神託のある卓：恩寵は中央に出すので、たたまない ----------
+  // ---------- 3 恩寵は中央に出すので、たたまない ----------
   function graceOpen() {
     if (!onBoard()) return;
-    if (document.querySelector('#app .panel.excl .sgroup > .glabel .oratog') && root.getAttribute('data-grace') !== 'open') root.setAttribute('data-grace', 'open');
+    if (document.querySelector('#app .panel.excl .sgroup > .glabel') && root.getAttribute('data-grace') !== 'open') root.setAttribute('data-grace', 'open');
   }
 
   function apply() { if (!onBoard()) return; legend(); graceOpen(); }
