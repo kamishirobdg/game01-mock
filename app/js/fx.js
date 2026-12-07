@@ -1,5 +1,5 @@
 /* O-49（v3.126・第71部 §109）：効果の記号（アイコンの文法）。
-   1 つの効果＝1 行：［いつ］［払う →］［得る］［／ごと］。いつ＝! 今すぐ 1 回（形成時・取得時）／手 毎回の収入／∞ 恒久／旗 ゲーム終了時（ラウンド終了は ∞ に「R 終了」の札）
+   1 つの効果＝1 行：［いつ］［払う →］［得る］［／ごと］。いつ＝! 即時／手 収入時／∞ 永続／旗 ゲーム終了時（ラウンド終了は ∞ に「R 終了」の札）
    記号の並びは T32 の数値で書く（数値セットを変えたら test/fx.js が全文との食い違いを知らせる）。T32 以外の数値セットでは使わない（文字の表示のまま）
    書式（1 行＝空白区切りの語・行は ; で区切る）：
      +E6 得る（緑地・常に +）  +all4 全種  +any6 好きな資源  +cb3 協調加算  +~投入:3 語で得る  +organ:×3 数の代わりの文字
@@ -116,7 +116,7 @@
   Object.assign(HINT, { lvfour: 'Lv4（4 本のトラックと星海の 4 段目）', lvfivestar: 'Lv5★（4 本の★の段の Lv5 と星海の Lv5）', lvthreestar: 'Lv3★（4 本の★の段の Lv3）', lincount: '器官を持つ系統の数（数字の数以上で受け取る・特殊器官は数えない）', thisround: 'このラウンドの間（ラウンドの神託）', basic: '基本形質＝強の値段が G20 以下の形質。無料で得る効果の対象' }); // O-99 の 2 段目（O-100 の絵） // O-147：基本形質
   HINT.circ = '前の条件の数がこの数以上のときだけ受け取る'; // O-187：小さな丸数字（多様）
   const TRK = { body: '身体', intel: '知性', social: '社会', metab: '代謝' };
-  const WHEN = { '!': ['now', '今すぐ 1 回（形成時・取得時・到達時）'], '手': ['inc', '毎回の収入'], '∞': ['perm', '恒久（持っているあいだずっと）'], '旗': ['end', 'ゲーム終了時'], '始': ['start', '開始時（ゲームの始めから）'], '巡': ['round', 'このラウンドの間（ラウンドの神託）'] }; // O-99 の 2 段目：6 つ目＝このラウンドの間（O-100 の絵） // O-86：5 つ目＝開始時（種族の能力）
+  const WHEN = { '!': ['now', '即時（形成・取得・到達のときに 1 回）'], '手': ['inc', '収入時（毎回の収入フェイズ）'], '∞': ['perm', '永続（持っている間ずっと）'], '旗': ['end', '終了時'], '始': ['start', '開始時'], '巡': ['round', 'このラウンドの間（ラウンドの神託）'] }; // O-99 の 2 段目：6 つ目＝このラウンドの間（O-100 の絵） // O-86：5 つ目＝開始時（種族の能力）
   const NS = 'http://www.w3.org/2000/svg';
   function el(tag, cls, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; kids.flat().forEach(k => { if (k === null || k === undefined || k === false) return; e.appendChild(typeof k === 'string' || typeof k === 'number' ? document.createTextNode(String(k)) : k); }); return e; }
   function ic(k) { const [b, tr] = String(k).split('.'); const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'ic ' + b + (tr ? ' trk-' + tr : '')); const u = document.createElementNS(NS, 'use'); u.setAttribute('href', '#' + (ICO[b] || 'ico-gem')); s.appendChild(u); const t = document.createElementNS(NS, 'title'); t.textContent = tr && TRK[tr] ? JP[b] + '(' + TRK[tr] + ')' : (JP[b] || b) + (HINT[b] ? '：' + HINT[b] : ''); s.appendChild(t); return s; } // O-61：cull.body＝そのトラックの色の淘汰
@@ -191,10 +191,10 @@
     const R = R_(st), S = R.star; if (!on(st) || !S) return null; const c = withCost && st.shared && st.shared.starCards ? G.starCost(st, lv) : null;
     const pay = c ? Object.keys(c).filter(k => c[k]).map(k => '-' + k + c[k]).join(' ') : '~額'; const ct = c ? G.starCostText(c) : `額（${G.STAR_CARD_NAME}の 2 種）`;
     const top = G.starTop(st, lv), LG = R.lv6Gems || { first: 1, later: 1 }, SJ = S.top && S.top.judge, g = G.starGem(st, lv), F = G.starFirstDef(st, lv), fg = F ? G.starFirstGem(st, lv) : 0;
-    const full = `${ct}を払う` + (top ? `。${R.timeWords ? '到達時' : '着いたとき'}：先駆（最初に着いた 1 人）＝痕跡+${LG.first}・祝福+1。${R.timeWords ? '到達時' : '着いたとき'}：追随（2 人目から・全員）＝痕跡+${LG.later}（祝福なし）${SJ ? `。終了時（着いた順に関係なく Lv6 の全員）：祝福+${SJ}（神の裁定）` : ''}` : ` → 痕跡+${g}${F ? `。先駆は 痕跡+${fg}${F.pros !== undefined ? ` か 痕跡+${F.pros}・繁栄度+1` : ''}` : ''}`);
+    const full = `${ct}を払う` + (top ? `。${R.timeWords === 2 ? '即時' : R.timeWords ? '到達時' : '着いたとき'}：先駆（最初に着いた 1 人）＝痕跡+${LG.first}・祝福+1。${R.timeWords === 2 ? '即時' : R.timeWords ? '到達時' : '着いたとき'}：追随（2 人目から・全員）＝痕跡+${LG.later}（祝福なし）${SJ ? `。終了時（着いた順に関係なく Lv6 の全員）：祝福+${SJ}（神の裁定）` : ''}` : ` → 痕跡+${g}${F ? `。先駆は 痕跡+${fg}${F.pros !== undefined ? ` か 痕跡+${F.pros}・繁栄度+1` : ''}` : ''}`);
     const parts = top ? [{ lines: ['! ' + pay] }, { first: true, lines: ['! +gem' + LG.later + ' (先 ' + (LG.first - LG.later > 0 ? '+gem' + (LG.first - LG.later) + ' ' : '') + '+bless1 )'] }].concat(SJ ? [{ lines: ['旗 i:everyone +bless' + SJ] }] : []) // O-52：Lv6 は 4 本と同じ形（後着が基本・（先 …）＝先着の上乗せ）
       : [{ lines: ['! ' + pay + ' > +gem' + g] }].concat(F ? [{ label: '先駆', first: true, lines: ['! +gem' + fg + (F.pros !== undefined ? ' i:or ' + (F.pros ? '+gem' + F.pros + ' ' : '') + '+pros1' : '')] }] : []);
-    return { parts, full, top: !!top, star: !!F }; // O-130：★は Lv3・Lv5 だけ（Lv6 は★なし）
+    return { parts, full: (R.timeWords === 2 && !top ? '即時、' : '') + full, top: !!top, star: !!F }; // O-195：星海の段も「即時、」 // O-130：★は Lv3・Lv5 だけ（Lv6 は★なし）
   }
   // 一覧（ガイドの「カードの記号一覧」・テスト）：T32 の器官・特殊器官・形質・トラックの報酬・恩寵枠
   function all(st) {

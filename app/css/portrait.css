@@ -36,7 +36,8 @@ html[data-board] #app .grid {
     background:radial-gradient(circle at 50% 38%, #3a3112 0, #1a160a 62%, #0c0a05 100%); border:2px solid var(--bd-gold); box-shadow:0 0 0 4px rgba(0,0,0,.55), 0 0 24px rgba(232,207,122,.4); }
   .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now > b { position:absolute; left:50%; top:14px; width:auto; height:20px; margin:0; padding:0 10px; transform:translateX(-50%); border-radius:999px; font-size:11px; letter-spacing:1px; white-space:nowrap; }
   .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now > b::after { content:' の神託'; }
-  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now .fxw { display:none; } /* ［このラウンドの間］は丸そのものが表すので省く */
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now .fxw { display:flex; position:static; flex:none; width:20px; height:20px; margin:0 auto 2px; } /* ［このラウンドの間］の印を記号の上の真ん中に（O-196・凡例と合わせる。前は丸そのものが表すとして省いていた） */
+  .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now .fxw svg.ic, .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now .fxw svg.wi { width:13px; height:13px; }
   .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now svg.ic { width:22px; height:22px; }
   .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now .fxt > .pc.gain { font-size:17px; }
   .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now .fxt { gap:6px 2px; }
