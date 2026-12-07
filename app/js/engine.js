@@ -1846,6 +1846,12 @@
     if (id === 'manta' && mod.stock) { const pP = mod.mantaP !== undefined ? mod.mantaP : 10, iE = mod.mantaIncE !== undefined ? mod.mantaIncE : 1; passive = [pP ? `P+${pP}` : null, iE ? `E収入+${iE}（恒久）` : null].filter(Boolean).join(' ＋ ') || '初期資源が多い（何にでも伸ばせる）'; hint = '初期資源が全種類多く、最初の手番から形質・器官・進化のどれにも手が届く。何にでも伸ばせる万能型。'; } const type = (id === 'manta' && mod.stock) ? '万能' : sp.type;
     if (id === 'ant' && mod.coop !== undefined) passive = `協調${mod.coop}でスタート`;
     if (id === 'arm' && RS(st).armTraitMax) passive = RS(st).basicMax ? (RS(st).armFxR1 ? '場にある基本形質 1 枚を強で取得済みでスタート（取得時の効果は R1 の収入のときに起こす）' : '場にある基本形質（取得時に効果が出るものを除く）1 枚を強で取得済みでスタート') : `コストG${RS(st).armTraitMax}以下の形質1枚を取得済みでスタート`; // T55（O-147）
+    if (RS(st).spTip2) { const SP2 = { // O-200（2026-12-07 ユーザー承認・設計の判断）：種族の札の文＝「開始時、」・紹介から専門の言葉（★・先駆）と合わない言い方を外す（値は今のまま）
+      wing: ['開始時、身体 Lv2', '身体トラックが 1 段先から始まる。身体を急いで伸ばす速攻向き'],
+      arm: RS(st).basicMax && RS(st).armFxR1 ? ['開始時、場の基本形質 1 枚を強で取る（即時の効果は R1 の収入時に起こす）', '形質を 1 枚持って始まる。形質集めと知性トラックに向く'] : null,
+      ant: mod.coop !== undefined ? [`開始時、協調+${mod.coop}`, `協調を ${mod.coop} 持って始まり、最初から協調加算が効く。クセが少なく扱いやすい`] : null,
+      manta: /^初期資源/.test(passive) ? ['開始時の資源が多い', '資源を多く持って始まり、最初の手番から形質・器官・進化のどれにも手が届く万能型'] : null }[id];
+      if (SP2) { passive = SP2[0]; hint = SP2[1]; } }
     const ss = (RS(st).speciesStart || {})[id] || null; // T43（O-78）：初期の痕跡・祝福（あれば手番値は出さない）
     return { name: sp.name, type, order: sp.order, stock: { E: stock.E, G: stock.G, P: stock.P }, L: mod.L || 0, passive, hint, gem: ss ? ss.gem || 0 : null, bless: ss ? ss.bless || 0 : null };
   }
