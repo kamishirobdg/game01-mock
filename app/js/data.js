@@ -163,7 +163,7 @@
   G.RULESETS.t9 = G.scaleRuleset(G.RULESETS.t7, 1, { name: '仮値セットT9（資源1倍・協調12）', coopMode: 'third', coopMax: 12, coopGemAt: 9, hc3RoundUp: false, hc3Bonus: 1, mg3Inc: 1,
     gates: Object.assign({}, G.RULESETS.t7.gates, { social: [0, 0, 3, 6, 9, 12] }),
     traitCosts: { JI: [11, 9], JB: [13, 11], DV: [6, 5], MB: [10, 8], MC: [5, 4], DG: [5, 4], NC: [7, 6], NB: [5, 4], NM: [7, 6], NL: [10, 9], NF: [6, 5], NR: [5, 4] } });
-  G.VERSION = '5.45'; // 画面の表示用（README の版と合わせる。公開時は index.html の ?v= も上げる＝キャッシュ対策）
+  G.VERSION = '5.46'; // 画面の表示用（README の版と合わせる。公開時は index.html の ?v= も上げる＝キャッシュ対策）
   // 2026-10-30 ユーザー試行：T8 の5ラウンド版（通常4＋神の到来1）。「全トラック・係数が上がり切る」のを防ぐ（AI56）。既定は T8（7R）のまま
   G.RULESETS.t8s = Object.assign({}, G.RULESETS.t8, { name: '仮値セットT8・5ラウンド（4＋神の到来1・試行）', rounds: 5, tribute: Object.assign({}, G.RULESETS.t8.tribute, { openRound: 5 }),
     lv6Pay: Object.assign({}, G.RULESETS.t8.lv6Pay, { body: { L: 3 } }),
@@ -457,6 +457,7 @@
       Tl3: { strong: '形質のGコスト−12', weak: '同' } }),
     changed: ['Lm3', 'Mg3', 'Nv2', 'Tl3'] }); }
   { const T64 = G.RULESETS.t64; G.RULESETS.t65 = Object.assign({}, T64, { name: 'T65（T64＋呼吸核の収入を 全種+5 に）',
+    boostMax: true, tribTip2: true, tribute: Object.assign({}, T64.tribute, { slots: Object.assign({}, T64.tribute.slots, { TB: Object.assign({}, T64.tribute.slots.TB, { lockBypass: false }) }) }), // O-198（2026-12-07 ユーザー承認・設計の判断）：神の加護の後も緊急進出・協調進出・擬態ができる（lockBypass をやめる）・倍率は高い方 1 つ（boostMax）・恩寵の札の文（tribTip2）。T66 も引き継ぐ
     mg3Inc: 5, organTextOv: Object.assign({}, T64.organTextOv, { // O-192（2026-12-07 ユーザー承認）：器官の文を「時」にそろえる（即時、／収入時、）・値と決まりは T64 のまま
       Mg1: { strong: '収入時、E+{2}', weak: '収入時、E+{1}' },
       Li1: { strong: '即時、好きな資源+9', weak: '同' },
