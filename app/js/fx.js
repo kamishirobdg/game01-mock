@@ -4,8 +4,8 @@
    書式（1 行＝空白区切りの語・行は ; で区切る）：
      +E6 得る（緑地・常に +）  +all4 全種  +any6 好きな資源  +cb3 協調加算  +~投入:3 語で得る  +organ:×3 数の代わりの文字
      -P20 払う（赤地）  -organ:定価Ⅰ  > 矢印  ↓trait:G:6 軽減（対象の後に赤い値札［G ↓6］・対象は ~語 も・空なら札だけ）
-     ?star↑ 条件（記号＋「：」）  /organ ごと（スラッシュ）  /L3  /star:Lv2〜  =trait1 ～として数える  @join! 行動（! で「手番なし」）
-     #1/R 使う権利などの小さな札  x4 倍  ~語 短い語（4 字まで）  i:organ 記号だけ  … 書ききれない（マウスで全文）
+     ?star↑ 条件（記号＋「：」）  /organ ＝×［器官］（1 つにつき）  /organ3 ＝×［器官 3］（札の中の数字＝ひと組の数）  /star:Lv2〜  =trait1 ～として数える  @join! 行動（! で「手番なし」）
+     O-202：i:or ＝字の「／」（または＝どちらか選ぶ）  1/R ＝［切符 1］［ラウンド］（ラウンドに 1 回）  x4 ＝×数字（倍・回数）  #語 小さな札  ~語 短い語（4 字まで）  i:organ 記号だけ  … 書ききれない（マウスで全文）
      O-86：%launch できない（記号に赤い円と斜線を重ねる）  =先 ＝（先）  ?star↑ の ↑ は「するたび」の記号  始 いつ＝開始時 */
 (function () {
   'use strict';
@@ -47,7 +47,7 @@
     metab: { 2: '手 +E3', 3: ['手 +E4 +G4', '! +E24'], 4: '! @sporgan!', 5: '手 +all5 (先 +all5 )', 6: L6('+bless1 /organ3') },
   };
   const TRIB = {
-    TO: '! -organ i:form1 > +organ i:form1 i:form2 i:form3 …', TB: '! @rslot! i:usedslot … ; ∞ i:rslot x2 i:round', TJ: '! i:up x2 ↓:E:24',
+    TO: '! -organ i:form1 > +organ i:form1 i:form2 i:form3 …', TB: '! @rslot! i:usedslot … ; ∞ i:round i:rslot x2', TJ: '! i:up x2 ↓:E:24',
     TAL: '! ↓altar::½ …', TLF: '! +L3', TBR: '! i:breed ↓::½ …',
     TST: '! @star -oneof …', TCU: '! -P100 > i:cull i:cull …', // T49（O-91）／O-93：星の恩寵（条件 2 種のうち 1 種だけ＝値札に O-92 の絵）・淘汰の恩寵（異なる 2 種）
   };
@@ -97,7 +97,7 @@
     if (kind === 'organ') s = (ov.organ || {})[id] || ORGAN[id];
     else if (kind === 'trait') { const a = (ov.trait || {})[id] || TRAIT[id]; s = a ? a[which === 'w' ? 1 : 0] : null; }
     else if (kind === 'track') { const [t, l] = id; const ox = ((ov.track || {})[t] || {})[l]; const x = ox !== undefined ? ox : TRACK[t] && TRACK[t][l]; s = Array.isArray(x) ? x[which === 'w' ? 1 : 0] : x; }
-    else if (kind === 'trib') { const R = R_(st); const TS = (R.tribute || {}).slots || {}; s = id === 'TBR' && (R.breedTrib || {}).both ? `! -P${G.breedTribCost(R, 'P', 0)} > i:breed ; ! -L${G.breedTribCost(R, 'L')} > i:breed …` : id === 'TAL' && (TS.TAL || {}).pair ? '! i:altar x2 i:adj ↓::½ …' : id === 'TO' && R.tribTip2 && R.toLineage && !R.organCumulative ? '! -organ i:form1 > i:lineage' /* O-198：得る側は 3 枚そろえた系統の絵 1 つ */ : id === 'TB' && TS.TB ? `! @rslot! i:usedslot${TS.TB.instantVg && R.finalSlotVg && !R.finalSlotVg.noBoost ? ' +bless1' : ''} … ; ∞ i:rslot x${TS.TB.mul || 2} i:round${TS.TB.lockBypass ? ' %launch %coopadv' : ''}` : id === 'TJ' && TS.TJ ? `! i:up x${TS.TJ.n || 2} ↓:E:${G.sc(st, TS.TJ.disc || 0)}` : TRIB[id]; } // T39（O-68）：祭壇の恩寵 2 口・加護の倍率と祝福・進化の恩寵の値引きは数値セットから // T37（O-65）：P の段・生命核の段（両方で 2 段）
+    else if (kind === 'trib') { const R = R_(st); const TS = (R.tribute || {}).slots || {}; s = id === 'TBR' && (R.breedTrib || {}).both ? `! -P${G.breedTribCost(R, 'P', 0)} > i:breed ; ! -L${G.breedTribCost(R, 'L')} > i:breed …` : id === 'TAL' && (TS.TAL || {}).pair ? '! i:altar x2 i:adj ↓::½ …' : id === 'TO' && R.tribTip2 && R.toLineage && !R.organCumulative ? '! -organ i:form1 > i:lineage' /* O-198：得る側は 3 枚そろえた系統の絵 1 つ */ : id === 'TB' && TS.TB ? `! @rslot! i:usedslot${TS.TB.instantVg && R.finalSlotVg && !R.finalSlotVg.noBoost ? ' +bless1' : ''} … ; ∞ i:round i:rslot x${TS.TB.mul || 2}${TS.TB.lockBypass ? ' %launch %coopadv' : ''}` : id === 'TJ' && TS.TJ ? `! i:up x${TS.TJ.n || 2} ↓:E:${G.sc(st, TS.TJ.disc || 0)}` : TRIB[id]; } // T39（O-68）：祭壇の恩寵 2 口・加護の倍率と祝福・進化の恩寵の値引きは数値セットから // T37（O-65）：P の段・生命核の段（両方で 2 段）
     else if (kind === 'oracle') s = ORACLE[id] || null; // O-99 の 2 段目：ラウンドの神託
     return s ? split(s) : null;
   }
@@ -111,8 +111,8 @@
     cull: '淘汰', altar: '祭壇', sporgan: '特殊器官', herd: '群体の枠', invest: '投入', lineage: '完成した系統', traitw: '弱の形質', traits: '強の形質', flip: '裏返す', spflip: '特殊器官を裏返す', round: 'ラウンド', roundend: 'ラウンド終了', usedslot: '使用済みの枠', pros: '繁栄度',
     or: 'か', empty: '手持ちが 0', follow: '追随', starstep: '★の段', adj: '隣り合う', ban: 'できない', lastround: '最終ラウンド', everyone: '全員', coopadv: '協調進出', rapid: '急速形成', gather: '採集', perlv: 'Lv 1 つにつき', form1: '形態Ⅰ', form2: '形態Ⅱ', form3: '形態Ⅲ', order: '手番順', start: '開始時', each: '〜するたび', slotres: 'その枠の資源', lvtop: 'Lv6', oneof: '条件 1 種だけ', lvfour: 'Lv4', lvfivestar: 'Lv5★', lvthreestar: 'Lv3★', lincount: '器官を持つ系統の数', thisround: 'このラウンドの間', basic: '基本形質' };
   // O-61（§114）：新しい記号の説明（ヒント・記号の一覧・ガイド・早見表で同じ文）
-  const HINT = { cull: '淘汰のアクション（色つきはそのトラックの淘汰）', altar: '祭壇の払い口', sporgan: '特殊器官（代謝 Lv4 に達した順に 1 枚）', herd: '資源枠の群体同期・群体融合', invest: '生命核の投入', lineage: '第 3 形態までそろえた器官の系統', traitw: '形質の弱い面', traits: '形質の強い面', flip: '弱で持っている形質を強に裏返す', spflip: '持っている特殊器官を裏返す（表 → 裏）', round: '1／ラウンド＝ラウンドに 1 回・終わりの印つき＝ラウンド終了時・単独＝このラウンドの間', roundend: 'ラウンド終了時', usedslot: 'ほかの人のコマが置かれた資源枠', pros: '繁栄度 +1（繁殖 1 段と同じく得点の倍率が上がる）', zero: '無料', ticket: 'ゲーム中に使える回数（使い切り）',
-    or: 'どちらか選ぶ（2 つの並びの間）', empty: '手持ちが 0 の資源（条件の中）', follow: '追随（先駆のあとに着いた人）', starstep: '★の段（Lv3★・Lv5★＝強い報酬の段）', adj: '隣り合う（祭壇の払い口）', ban: 'できない（記号に重ねる）', lastround: '最終ラウンド（条件の中）', everyone: '全員（当てはまる人みな）', coopadv: '協調進出（協調を払って使用済みの資源枠に置く）', rapid: '急速形成（同じ系統の器官を 2〜3 枚続けて形成）', gather: '採集（E・G・P・協調のどれかを少し得る）', perlv: 'トラックの Lv 1 つにつき（色はそのトラック）', form: '器官の形態Ⅰ・Ⅱ・Ⅲ（何段目の器官か）', form1: '器官の形態Ⅰ（1 段目）', form2: '器官の形態Ⅱ（2 段目）', form3: '器官の形態Ⅲ（3 段目）', order: '手番順', start: '開始時（ゲームの始めから）', each: '〜するたび（条件の中）', slotres: 'その枠の資源（いま使った資源枠と同じ種類の資源）', lvtop: 'Lv6（トラックの最上段・条件の中）', oneof: '条件のうち 1 種だけ払う（値札の中）' };
+  const HINT = { cull: '淘汰のアクション（色つきはそのトラックの淘汰）', altar: '祭壇の払い口', sporgan: '特殊器官（代謝 Lv4 に達した順に 1 枚）', herd: '資源枠の群体同期・群体融合', invest: '生命核の投入', lineage: '第 3 形態までそろえた器官の系統', traitw: '形質の弱い面', traits: '形質の強い面', flip: '弱で持っている形質を強に裏返す', spflip: '持っている特殊器官を裏返す（表 → 裏）', round: '［切符 1］［ラウンド］＝ラウンドに 1 回・×［ラウンド］＝今のラウンド数を掛ける・終わりの印つき＝ラウンド終了時・単独＝このラウンドの間', roundend: 'ラウンド終了時', usedslot: 'ほかの人のコマが置かれた資源枠', pros: '繁栄度 +1（繁殖 1 段と同じく得点の倍率が上がる）', zero: '無料', ticket: 'ゲーム中に使える回数（使い切り）',
+    or: 'どちらか選ぶ（2 つの並びの間）', empty: '手持ちが 0 の資源（条件の中）', follow: '追随（先駆のあとに着いた人）', starstep: '★の段（Lv3★・Lv5★＝強い報酬の段）', adj: '隣り合う（祭壇の払い口）', ban: 'できない（記号に重ねる）', lastround: '最終ラウンド（条件の中）', everyone: '全員（当てはまる人みな）', coopadv: '協調進出（協調を払って使用済みの資源枠に置く）', rapid: '急速形成（同じ系統の器官を 2〜3 枚続けて形成）', gather: '採集（E・G・P・協調のどれかを少し得る）', perlv: 'トラックの Lv（×［Lv］＝Lv 1 つにつき・色はそのトラック）', form: '器官の形態Ⅰ・Ⅱ・Ⅲ（何段目の器官か）', form1: '器官の形態Ⅰ（1 段目）', form2: '器官の形態Ⅱ（2 段目）', form3: '器官の形態Ⅲ（3 段目）', order: '手番順', start: '開始時（ゲームの始めから）', each: '〜するたび（条件の中）', slotres: 'その枠の資源（いま使った資源枠と同じ種類の資源）', lvtop: 'Lv6（トラックの最上段・条件の中）', oneof: '条件のうち 1 種だけ払う（値札の中）' };
   Object.assign(HINT, { lvfour: 'Lv4（4 本のトラックと星海の 4 段目）', lvfivestar: 'Lv5★（4 本の★の段の Lv5 と星海の Lv5）', lvthreestar: 'Lv3★（4 本の★の段の Lv3）', lincount: '器官を持つ系統の数（数字の数以上で受け取る・特殊器官は数えない）', thisround: 'このラウンドの間（ラウンドの神託）', basic: '基本形質＝強の値段が G20 以下の形質。無料で得る効果の対象' }); // O-99 の 2 段目（O-100 の絵） // O-147：基本形質
   HINT.circ = '前の条件の数がこの数以上のときだけ受け取る'; // O-187：小さな丸数字（多様）
   const TRK = { body: '身体', intel: '知性', social: '社会', metab: '代謝' };
@@ -134,10 +134,11 @@
     if (tk === 'xR') { const f = el('span', 'fxmul fxxr', '×'), r = ic('round'), t = r.querySelector('title'); if (t) t.textContent = '×今のラウンド数'; f.appendChild(r); f.title = '×今のラウンド数'; return f; } // O-192：年輪＝今のラウンド数を掛ける（1/R＝ラウンドに 1 回と分ける）
     if (/^\+\d+$/.test(tk)) return el('span', 'fxmul', tk); // O-61：+1（枚数の上乗せ）
     if (tk === '$0') { const z = el('span', 'pc cost ptag fxzero'); z.title = '値札 0：' + HINT.zero; z.appendChild(el('b', null, '0')); return z; } // O-61：無料＝値札に 0
-    if (tk[0] === '^') { const z = el('span', 'fxtk'); z.title = '回数 ' + tk.slice(1) + '：' + HINT.ticket; const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'tk'); s.setAttribute('viewBox', '0 0 20 16'); const u = document.createElementNS(NS, 'use'); u.setAttribute('href', '#ico-ticket'); s.appendChild(u); z.appendChild(s); z.appendChild(el('b', null, tk.slice(1))); return z; } // O-61：回数＝切符に数字
-    { const m = tk.match(/^(\d+)\/R$/); if (m) { const f = el('span', 'fxper fxround', m[1] + '／'); f.appendChild(ic('round')); f.title = 'ラウンドに ' + m[1] + ' 回'; return f; } } // O-61：1／［ラウンド］
+    if (tk[0] === '^') return ticket(tk.slice(1)); // O-61：回数＝切符に数字
+    { const m = tk.match(/^(\d+)\/R$/); if (m) { const f = el('span', 'fxround'); f.appendChild(ticket(m[1])); f.appendChild(ic('round')); f.title = 'ラウンドに ' + m[1] + ' 回'; return f; } } // O-202：［切符 1］［ラウンド］（× は使わない） // O-61：1／［ラウンド］
     { const m = tk.match(/^≤(\d+)$/); if (m) { const f = el('span', 'fxcond fxle', '≤' + m[1]); f.title = m[1] + ' まで'; return f; } } // O-188：渇望＝前の札の資源を「20 まで」
     { const m = tk.match(/^≤([A-Za-z]+)(\d+)$/); if (m) { const f = el('span', 'fxcond fxle'); f.appendChild(ic(m[1])); f.appendChild(document.createTextNode('≤' + m[2])); f.title = JP[m[1]] + ' ' + m[2] + ' まで'; return f; } } // O-61：［E］≤10
+    if (tk === 'i:or') return orSep(); // O-202：または＝字の「／」
     if (tk.startsWith('i:')) return ic(tk.slice(2));
     if (tk[0] === '%') return banned(tk.slice(1)); // O-86：できない＝記号に赤い円と斜線
     if (tk === '=先') { const f = el('span', 'fxeq', '＝'); f.appendChild(el('span', 'fxfirst', el('span', 'fxpar', '先'))); f.title = '先駆と同じ（強い報酬）'; return f; } // O-86：［追随］＝（先）
@@ -146,7 +147,7 @@
     if (tk[0] === '+' || tk[0] === '-') { const body = tk.slice(1); let k, n; const m = body.match(/^(~[^:]+|[a-zA-Z]+):(.+)$/) || body.match(/^([a-zA-Z]+)(\d+|½)$/); if (m) { k = m[1]; n = m[2]; } else { k = body; n = ''; } return tk[0] === '+' ? chip('gain', k, /^[\d½]/.test(n) ? '+' + n : n) : chip('cost', k, n); }
     if (tk[0] === '↓') { const [t, k, n] = tk.slice(1).split(':'); const f = document.createDocumentFragment(); const tg = t ? target(t) : null; if (tg) f.appendChild(tg); const tag = el('span', 'pc cost ptag'); tag.title = '軽減'; if (k) tag.appendChild(ic(k)); tag.appendChild(el('span', 'dn', '↓')); tag.appendChild(el('b', null, n)); f.appendChild(tag); return f; }
     if (tk[0] === '?') { const m = tk.slice(1).match(/^(~[^↑]+|[a-zA-Z]+)(.*)$/); const f = el('span', 'fxcond'); f.appendChild(target(m[1])); if (m[2] === '↑') f.appendChild(ic('each')); else if (m[2]) f.appendChild(document.createTextNode(m[2])); f.appendChild(document.createTextNode('：')); return f; } // O-86：↑＝するたび
-    if (tk[0] === '/') { const m = tk.slice(1).match(/^(~.+|[a-zA-Z]+)(\d*)(?::(.+))?$/); const f = el('span', 'fxper', '／'); f.appendChild(target(m[1])); if (m[2]) f.appendChild(document.createTextNode(m[2])); if (m[3]) f.appendChild(el('small', null, m[3])); f.title = 'ごと'; return f; }
+    if (tk[0] === '/') { const m = tk.slice(1).match(/^(~.+|[a-zA-Z]+)(\d*)(?::(.+))?$/); const f = el('span', 'fxper', '×'); if (m[2]) { const bx = el('span', 'pc fxperbox'); bx.appendChild(target(m[1])); bx.appendChild(el('b', null, m[2])); f.appendChild(bx); f.title = (JP[m[1]] || m[1].replace(/^~/, '')) + ' ' + m[2] + ({ organ: ' 枚', trait: ' 枚', invest: ' 回' }[m[1]] || ' つ') + 'につき'; } else { f.appendChild(target(m[1])); f.title = (JP[m[1]] || m[1].replace(/^~/, '')) + ' 1 つにつき'; } if (m[3]) f.appendChild(el('small', null, m[3])); return f; } // O-202：〜につき＝×［絵］・単位が 2 以上は札の中に数字
     if (tk[0] === '=') { const m = tk.slice(1).match(/^([a-zA-Z]+)(\d*)$/); const f = el('span', 'fxeq', '＝'); f.appendChild(ic(m[1])); if (m[2]) f.appendChild(el('b', null, m[2])); f.title = '～として数える'; return f; }
     if (tk[0] === '@') { const free = tk.endsWith('!'); const k = tk.slice(1).replace(/!$/, ''); const f = el('span', 'fxact'); f.title = JP[k] + (free ? '（手番なし＝コマを使わない）' : ''); f.appendChild(ic(k)); if (free) f.appendChild(noTurn()); return f; }
     if (WHEN[tk]) return whenBadge(tk);
@@ -165,12 +166,14 @@
   function render(ls, full, label) { const d = el('div', 'fx'); ls.forEach((s, i) => { const l = line(s, full); if (label && i === 0) l.insertBefore(el('span', 'fxlab', label), l.firstChild); else if (label) l.insertBefore(el('span', 'fxlab blank'), l.firstChild); d.appendChild(l); }); return d; }
 
   // O-51：協調加算＝［資源 +1／協調］（点線・地なし・小さめ）／自己複製の［P +5／身体 Lv］
-  function cbPer(k, title) { const c = el('span', 'pc bonus cbper'); c.title = title || '協調加算：協調 1 つにつき、この枠の資源 +1'; c.appendChild(ic(k)); c.appendChild(el('b', null, '+1')); const f = el('span', 'fxper', '／'); f.appendChild(ic('coop')); c.appendChild(f); return c; }
-  function perLv(k, n, tr, title) { const c = el('span', 'pc bonus cbper'); if (title) c.title = title; c.appendChild(ic(k)); c.appendChild(el('b', null, n)); const f = el('span', 'fxper', '／'); f.appendChild(ic('perlv.' + tr)); c.appendChild(f); return c; } // O-86：［P +5／Lv(身体)］
-  function perChip(k, n, word, title) { const c = el('span', 'pc bonus cbper'); if (title) c.title = title; c.appendChild(ic(k)); c.appendChild(el('b', null, n)); c.appendChild(el('span', 'fxper', '／', el('span', 'fxword', word))); return c; }
+  function orSep() { const o = el('span', 'fxor', '／'); o.title = 'または（どちらか選ぶ）'; return o; } // O-202
+  function ticket(n) { const z = el('span', 'fxtk'); z.title = '回数 ' + n + '：' + HINT.ticket; const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'tk'); s.setAttribute('viewBox', '0 0 20 16'); const u = document.createElementNS(NS, 'use'); u.setAttribute('href', '#ico-ticket'); s.appendChild(u); z.appendChild(s); z.appendChild(el('b', null, n)); return z; }
+  function cbPer(k, title) { const c = el('span', 'pc bonus cbper'); c.title = title || '協調加算：協調 1 つにつき、この枠の資源 +1'; c.appendChild(ic(k)); c.appendChild(el('b', null, '+1')); const f = el('span', 'fxper', '×'); f.appendChild(ic('coop')); c.appendChild(f); return c; }
+  function perLv(k, n, tr, title) { const c = el('span', 'pc bonus cbper'); if (title) c.title = title; c.appendChild(ic(k)); c.appendChild(el('b', null, n)); const f = el('span', 'fxper', '×'); f.appendChild(ic('perlv.' + tr)); c.appendChild(f); return c; } // O-86：［P +5／Lv(身体)］
+  function perChip(k, n, word, title) { const c = el('span', 'pc bonus cbper'); if (title) c.title = title; c.appendChild(ic(k)); c.appendChild(el('b', null, n)); c.appendChild(el('span', 'fxper', '×', el('span', 'fxword', word))); return c; }
   // O-61（§114）：補足の記号（記号の一覧・ガイド・早見表で同じ並びと文）
-  const EXTRA = [['i:cull i:cull.body i:cull.intel i:cull.social i:cull.metab', HINT.cull], ['i:altar', HINT.altar], ['i:sporgan', HINT.sporgan], ['i:herd', HINT.herd], ['i:invest', HINT.invest], ['i:lineage', HINT.lineage], ['i:traitw', HINT.traitw], ['i:traits', HINT.traits], ['i:flip', HINT.flip], ['i:spflip', HINT.spflip], ['1/R i:round i:roundend', 'ラウンド：' + HINT.round], ['^1', '回数：' + HINT.ticket], ['i:usedslot', HINT.usedslot], ['$0', '値札 0：' + HINT.zero], ['+pros1', HINT.pros],
-    ['i:lvfour', HINT.lvfour], ['i:lvthreestar', HINT.lvthreestar], ['i:lvfivestar', HINT.lvfivestar], ['i:lincount', HINT.lincount], ['i:or', 'か：' + HINT.or], ['i:empty', HINT.empty], ['i:starstep', HINT.starstep], ['i:follow =先', HINT.follow + '＝（先）＝先駆と同じ'], ['i:adj', HINT.adj], ['%launch %coopadv', HINT.ban + '（緊急進出・協調進出はできない）'], ['i:lastround', HINT.lastround], ['i:everyone', HINT.everyone], ['i:coopadv', HINT.coopadv], ['i:rapid', HINT.rapid], ['i:gather', HINT.gather], ['i:perlv.body i:perlv.intel i:perlv.social i:perlv.metab', HINT.perlv], ['i:form1 i:form2 i:form3', HINT.form], ['i:order', HINT.order], ['i:each', HINT.each], ['+slotres6', HINT.slotres], ['?lvtop↑', HINT.lvtop], ['-oneof', HINT.oneof], ['i:basic', HINT.basic]]; // O-86／O-93 // O-147：基本形質の印
+  const EXTRA = [['i:cull i:cull.body i:cull.intel i:cull.social i:cull.metab', HINT.cull], ['i:altar', HINT.altar], ['i:sporgan', HINT.sporgan], ['i:herd', HINT.herd], ['i:invest', HINT.invest], ['i:lineage', HINT.lineage], ['i:traitw', HINT.traitw], ['i:traits', HINT.traits], ['i:flip', HINT.flip], ['i:spflip', HINT.spflip], ['i:round i:roundend', 'ラウンド：' + HINT.round], ['1/R', '回数：［切符 1］［ラウンド］＝ラウンドに 1 回'], ['^1', '回数：' + HINT.ticket], ['i:usedslot', HINT.usedslot], ['$0', '値札 0：' + HINT.zero], ['+pros1', HINT.pros],
+    ['i:lvfour', HINT.lvfour], ['i:lvthreestar', HINT.lvthreestar], ['i:lvfivestar', HINT.lvfivestar], ['i:lincount', HINT.lincount], ['i:or', 'か：／（どちらか選ぶ）'], ['i:empty', HINT.empty], ['i:starstep', HINT.starstep], ['i:follow =先', HINT.follow + '＝（先）＝先駆と同じ'], ['i:adj', HINT.adj], ['%launch %coopadv', HINT.ban + '（緊急進出・協調進出はできない）'], ['i:lastround', HINT.lastround], ['i:everyone', HINT.everyone], ['i:coopadv', HINT.coopadv], ['i:rapid', HINT.rapid], ['i:gather', HINT.gather], ['i:perlv.body i:perlv.intel i:perlv.social i:perlv.metab', HINT.perlv], ['i:form1 i:form2 i:form3', HINT.form], ['i:order', HINT.order], ['i:each', HINT.each], ['+slotres6', HINT.slotres], ['?lvtop↑', HINT.lvtop], ['-oneof', HINT.oneof], ['i:basic', HINT.basic]]; // O-86／O-93 // O-147：基本形質の印
   // 記号の一覧（凡例）
   function legend() {
     const d = el('div', 'fxlegend');
@@ -179,9 +182,9 @@
     d.appendChild(el('h4', null, 'いつ'));
     Object.keys(WHEN).forEach(w => d.appendChild(row(whenBadge(w), WHEN[w][1] + (w === '∞' ? '。ラウンド終了時の効果はラウンド終了の記号' : ''))));
     d.appendChild(el('h4', null, '並び'));
-    [['手 +E6', '得る（緑地・いつも ＋）'], ['! -P20 > +gem1', '払う（赤地）→ 得る'], ['∞ ↓trait:G:6', '軽減：対象の後に赤い値札（G が 6 安い）'], ['∞ ?star↑ +E6', '条件：記号＋「：」（星海を 1 段上げるたび E+6）'], ['手 +E4 /organ', 'ごと：スラッシュ（器官 1 枚につき）'], ['∞ =trait1', '～として数える（形質 1 枚）'], ['! @join!', '手番なし（コマに赤い斜線）で行う行動・無料で取る'], ['∞ i:launch x4', '倍'], ['手 +E2 xR', '×［ラウンド］＝今のラウンド数を掛ける（ラウンド 3 なら E+6）'], ['∞ =trait4 …', '書ききれない：マウスを当てると全文'], ['! +L1 (先 +P30 )', '（先 …）＝先駆ならさらに得るぶん（★の段・Lv6）'], ['手 ?lincount +E① +G② +P③ +any④ +4', '小さな丸数字＝前の条件の数がその数以上のときだけ受け取る（系統の数 3 なら E・G・P に +4）']].forEach(([s, t]) => d.appendChild(row(L(s), t)));
+    [['手 +E6', '得る（緑地・いつも ＋）'], ['! -P20 > +gem1', '払う（赤地）→ 得る'], ['∞ ↓trait:G:6', '軽減：対象の後に赤い値札（G が 6 安い）'], ['∞ ?star↑ +E6', '条件：記号＋「：」（星海を 1 段上げるたび E+6）'], ['手 +E4 /organ', 'につき：×［絵］（器官 1 枚につき）'], ['! +bless1 /organ3', '札の中の数字＝ひと組の数（×［器官 3］＝器官 3 枚につき）'], ['∞ =trait1', '～として数える（形質 1 枚）'], ['! @join!', '手番なし（コマに赤い斜線）で行う行動・無料で取る'], ['∞ i:launch x4', '倍・回数：× 数字'], ['手 +E2 xR', '×［ラウンド］＝今のラウンド数を掛ける（ラウンド 3 なら E+6）'], ['∞ =trait4 …', '書ききれない：マウスを当てると全文'], ['! +L1 (先 +P30 )', '（先 …）＝先駆ならさらに得るぶん（★の段・Lv6）'], ['手 ?lincount +E① +G② +P③ +any④ +4', '小さな丸数字＝前の条件の数がその数以上のときだけ受け取る（系統の数 3 なら E・G・P に +4）']].forEach(([s, t]) => d.appendChild(row(L(s), t)));
     d.appendChild(el('h4', null, '記号'));
-    const g = el('div', 'fxlicons'); ['E', 'G', 'P', 'L', 'coop', 'gem', 'bless', 'trait', 'organ', 'breed', 'up', 'rslot', 'star', 'join', 'launch', 'any'].forEach(k => g.appendChild(el('span', null, ic(k), JP[k]))); g.appendChild(el('span', null, chip('gain', 'all', '+4'), '全種')); g.appendChild(el('span', null, cbPer('E'), '協調加算（協調 1 つにつき +1）')); d.appendChild(g);
+    const g = el('div', 'fxlicons'); ['E', 'G', 'P', 'L', 'coop', 'gem', 'bless', 'trait', 'organ', 'breed', 'up', 'rslot', 'star', 'join', 'launch', 'any'].forEach(k => g.appendChild(el('span', null, ic(k), JP[k]))); g.appendChild(el('span', null, chip('gain', 'all', '+4'), '全種')); g.appendChild(el('span', null, cbPer('E'), '協調加算（＋1×［協調］＝協調 1 つにつき +1）')); d.appendChild(g);
     d.appendChild(el('h4', null, '補足の記号')); EXTRA.forEach(([s, t]) => d.appendChild(row(L(s), t))); // O-61
     return d;
   }
@@ -208,5 +211,5 @@
     ((R.tribute && R.tribute.pool) || []).forEach(id => out.push({ group: '恩寵枠', id, name: G.SLOT_BY_ID[id].name, lines: lines(st, 'trib', id), full: G.slotText(st, id) }));
     return out;
   }
-  G.FX = { SETS, ORGAN, TRAIT, TRACK, TRIB, ORACLE, EXTRA, HINT, JP, on, txt, organFull, traitFull, trackFull, lines, trackSplit, star, render, line, legend, all, ic, WHEN, cbPer, perChip, perLv, banned };
+  G.FX = { or: orSep, SETS, ORGAN, TRAIT, TRACK, TRIB, ORACLE, EXTRA, HINT, JP, on, txt, organFull, traitFull, trackFull, lines, trackSplit, star, render, line, legend, all, ic, WHEN, cbPer, perChip, perLv, banned };
 })();

@@ -138,3 +138,7 @@ html[data-board] #app .grid .panel.excl .sgroup > [data-slot="ALL"] > .picto { m
 /* O-201：淘汰(身体／知性／社会) は「＋ P が戻る（代謝 Lv×5）」を最後の行にまとめる（「＋」が上の行の端に残っていた） */
 html[data-board] #app .grid .panel.excl .sgroup > .slot:is([data-slot="MB"], [data-slot="MI"], [data-slot="MS"]) > .picto:not(:has(> .cbper ~ .cbper))::after { content:''; flex-basis:100%; height:0; order:1; }
 html[data-board] #app .grid .panel.excl .sgroup > .slot:is([data-slot="MB"], [data-slot="MI"], [data-slot="MS"]) > .picto:not(:has(> .cbper ~ .cbper)) > :is(.cbper:last-child, .po:has(+ .cbper:last-child)) { order:2; }
+
+/* O-204（ユーザー 2026-12-07「足す」）：ヘッダの「ルーム コード」の札（O-203・押すと席と名前の窓）に押せる印の ▾ を添える（一覧・盤とも） */
+.pill.roompill::after { content:'▾'; margin-left:4px; font-size:.85em; opacity:.75; }
+.pill.roompill:hover { filter:brightness(1.12); }

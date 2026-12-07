@@ -126,3 +126,7 @@ svg.ic.slotres { color:#2f8f9d; } svg.ic.lvtop, svg.ic.lvfivestar, svg.ic.lvthre
 .spfx { display:inline-flex; } .spfx .fx { display:inline-block; }
 .order .ordic { display:inline-flex; align-items:center; gap:1px; margin-right:3px; vertical-align:middle; } .order .ordic svg.ic { width:14px; height:14px; }
 h4 .fxfinal { display:inline-flex; align-items:center; gap:2px; margin-left:6px; font-weight:400; vertical-align:middle; } h4 .fxfinal svg.ic { width:13px; height:13px; }
+/* O-202：または＝字の「／」・〜につき＝×［絵］（単位が 2 以上は札の中に数字）・ラウンドに 1 回＝［切符 1］［ラウンド］ */
+.fxor { display:inline-block; margin:0 1px; font-weight:700; color:#3a4560; } [data-theme="dark"] .fxor, html[data-board] .col.shared .fxor { color:#c7cede; }
+.pc.fxperbox { display:inline-flex; align-items:center; gap:1px; padding:0 3px; border:1px solid currentColor; border-radius:4px; background:transparent; } .pc.fxperbox b { font-weight:700; }
+.fxround { display:inline-flex; align-items:center; white-space:nowrap; }
