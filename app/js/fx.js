@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const G = globalThis.G1; if (!G) return;
-  const SETS = ['t33', 't34', 't35', 't36', 't37', 't37h', 't38', 't39', 't40', 't41', 't42', 't43', 't44', 't45', 't46', 't47', 't48', 't49', 't50', 't51', 't52', 't53', 't54', 't55', 't56', 't57', 't58', 't59', 't60', 't61', 't62', 't63', 't64', 't65']; // O-170：T63 // O-168：T62 // O-167：T61 // O-160：T60 // O-157：T59 // O-154：T58 // O-151：T57 // O-149：T56 // O-147：T55 // O-145：T54 // O-137：T53 // O-108：T52 // O-51（v3.128）：T33 の数値で書く（T32 以前は文字の表示）・O-62（v3.142）：T34 は T33 と同じ数値・v3.159：T38（v3.158 で抜けていた）・T39
+  const SETS = ['t33', 't34', 't35', 't36', 't37', 't37h', 't38', 't39', 't40', 't41', 't42', 't43', 't44', 't45', 't46', 't47', 't48', 't49', 't50', 't51', 't52', 't53', 't54', 't55', 't56', 't57', 't58', 't59', 't60', 't61', 't62', 't63', 't64', 't65', 't66']; // O-170：T63 // O-168：T62 // O-167：T61 // O-160：T60 // O-157：T59 // O-154：T58 // O-151：T57 // O-149：T56 // O-147：T55 // O-145：T54 // O-137：T53 // O-108：T52 // O-51（v3.128）：T33 の数値で書く（T32 以前は文字の表示）・O-62（v3.142）：T34 は T33 と同じ数値・v3.159：T38（v3.158 で抜けていた）・T39
   const ORGAN = {
     Mg1: '手 +E6', Mg2: '! +E6 ; 手 +E3 +G3', Mg3: '手 +all4 ; ∞ =organ1',
     Tl1: '! +G6 ; ∞ ↓trait:G:6', Tl2: '! +G9 ; ! @traitw! $0 … ; ∞ ↓trait:G:9', Tl3: '! @trait! $0 … ; ∞ ↓trait:G:12',
@@ -78,6 +78,7 @@
   OV.t64 = Object.assign({}, OV.t63, { organ: Object.assign({}, OV.t63.organ, { Lm3: '! +gem1 +bless1', Mg3: '手 +all4', Nv2: '∞ =trait1', Tl3: '∞ ↓trait:G:12' }) }); // O-181：発光核 祝福+1・呼吸核の 2 枚なし・神経網の祝福なし・転写核の無料の形質なし
   OV.t65 = Object.assign({}, OV.t64, { organ: Object.assign({}, OV.t64.organ, { Mg3: '手 +all5' }), // O-186：呼吸核 収入 全種+5
     trait: Object.assign({}, OV.t64.trait, { NN: ['手 ?lincount +E① +G② +P③ +any④ +4', '手 ?lincount +E① +G② +P③ +any④ +2'], MB: ['∞ i:breed x2 … ; ∞ ↓cull.body:P:24', '∞ ↓breed:P:15 … ; ∞ ↓cull.body:P:12'], NH: ['手 +all ≤20 …', '手 +all ≤15 …'] }) }); // O-187：多様＝系統の数の絵は 1 回・資源の札の右下の小さな丸数字＝その数以上で受け取る／O-188：増殖暴走は芽 1 つ＋×2・渇望は E・G・P の 1 札＋「20 まで」
+  OV.t66 = OV.t65; // O-190：札と記号は T65 と同じ（段の恵みは盤の Lv2・Lv4 の印と札）
   function txt(st, s) {
     if (!s) return s; const R = R_(st); s = G.txt(st, s);
     s = String(s).replace(/(大量消費|淘汰)-5/g, (m, w) => w + '-' + R.massDiscLv).replace(/排他無視\+-5/g, '排他無視+-' + R.massDiscLv).replace(/-6P/g, '-' + R.mcDisc + 'P').replace(/-8P/g, '-' + R.mbDisc + 'P');
