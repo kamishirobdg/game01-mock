@@ -1780,7 +1780,7 @@
   }
   // 数値セット連動の説明文（ツールチップ用。静的な TIPS の代わり）
   function noLateTxt(st, t) { if (RS(st).organLateFee !== 0 || typeof t !== 'string') return t; return t.replace(/と追随の代償/g, '').replace(/（追随の代償なし・/g, '（').replace(/（追随の代償なし）|・追随の代償なし|（追随は代償込み）|・追随の代償込み/g, '').replace(/＋追随の代償なし/g, ''); } // T25（O-23）：後追い料なし＝「追随の代償」の文言を落とす
-  function slotTip(st, id) { const R = RS(st), t = noLateTxt(st, slotTip0(st, id)); return R.massRetMetab && ['MB', 'MI', 'MS', 'MM'].includes(id) ? `${t}。実行したあと P が${retForm(st)} 返る（先に全額を払う）` : t; } // O-37
+  function slotTip(st, id) { const R = RS(st), t = noLateTxt(st, slotTip0(st, id)); return R.massRetMetab && !R.actTip2 && ['MB', 'MI', 'MS', 'MM'].includes(id) ? `${t}。実行したあと P が${retForm(st)} 返る（先に全額を払う）` : t; } // O-37
   function slotTip0(st, id) {
     const R = RS(st); const cb = R.coopMode === 'spend' ? `協調1個を払うと この枠の資源+${R.coopSpendGain || 3}（1回1個まで）` : R.coopMode === 'half' ? `協調加算＝＋協調数の半分（切り捨て${R.coopBonusCap !== undefined ? `・上限+${Math.floor(R.coopBonusCap / 2)}` : ''}）` : R.coopMode === 'tier' ? `協調加算＝協調1〜3で+1・4〜7で+2・8で+3${R.coopBonusSlots ? '（' + R.coopBonusSlots.map(x => G.SLOT_BY_ID[x].name).join('・') + 'のみ）' : ''}` : R.coopBonusCap !== undefined ? `協調加算＝＋協調数（上限+${R.coopBonusCap}）` : '協調加算＝＋協調数';
     const byp0 = R.launchFree ? `使用済みは協調進出（協調${R.bypassCoopCost || 2}）で突破可` : `使用済みは緊急進出（生命核1）${st.ext === 'x1' ? `・協調進出（協調${R.bypassCoopCost || 2}）` : ''}で突破可`; const byp = (R.launchFree ? `空いている枠なら緊急進出（生命核1）で獲得量${R.launchFree}倍。` : '') + byp0 + (R.launchMul ? `（獲得量${R.launchMul}倍）` : ''); // T18：緊急進出＝空き枠で 3 倍・後乗りは協調進出だけ // T12：発進は獲得量 2 倍（資源枠のみ）
@@ -1806,9 +1806,30 @@
       TRK: R.lv6Pay && (R.maxLv || 5) >= 6 ? `進化：E ${R.step.slice(1, 5).join('／')}（Lv2→3→4→5）${R.bodyStep ? '・身体は ' + R.bodyStep.slice(1, 5).join('／') : ''}。Lv6 は E でなくそのトラックの資源で払う（${G.TRACKS.map(t => G.TRACK_INFO[t].name.split('・')[0] + ' ' + lv6CostText(st, t)).join('／')}）。ワーカー必須。素材が規定数に達すると自動で上がる` : `進化：E ${R.step.slice(1).join('／')}（Lv2→3→4→5→6）${R.bodyStep ? '・身体は ' + R.bodyStep.slice(1).join('／') : ''}。ワーカー必須。素材が規定数に達すると自動で上がる`, // O-127：Lv6 はトラックの資源で払う（lv6Pay）ので E は Lv5 まで
       ADP: `適応進化：生命核1→Lv1のトラックを+1（ワーカー必須）${R.bodyAxis === 'L' ? '。身体の投入回数に数える' : ''}`, CNV: `資源変換：E${sc(st, 2)}→G${sc(st, 1)}／G${sc(st, 2)}→E${sc(st, 1)}／P${sc(st, 8)}→E${sc(st, 3)}／P${sc(st, 8)}→G${sc(st, 2)}（1アクション1種類・回数自由）`, RSV: `予備動員：無料で E+${R.reserveE || 2} または G+${R.reserveG || 1}`,
     };
+    if (R.actTip2) { // O-199（2026-12-07 ユーザー承認・設計の判断）：アクションの札の文＝設計の注釈・操作の言葉・ワーカーの言葉を外す・「獲得量」・「Lv 1 つにつき」の形（細目は design 7.1〜7.4 の表の下とルールブック）
+      const cbT = (r) => R.coopMode ? '' : `（協調 1 つにつき ${r}+1）`, cbS = R.coopMode ? '' : '（協調 1 つにつき +1）', oc = (R.organCost || G.ORGAN_COST)[0];
+      const ret = R.massRetMetab && R.lvTimes ? `。そのあと、代謝 Lv 1 つにつき P+${R.massRetMetab} が返る` : '';
+      const A = {
+        E5: `熱源吸収：E+${slotAmt(st, 'E5').E}${cbS}`, G3: `配列解析：G+${slotAmt(st, 'G3').G}${cbS}`, P8: `個体培養：P+${R.p8 || 8}${cbS}`,
+        EG: R.herd ? `群体同期：P${R.herdCost || 6} を払い、E+${slotAmt(st, 'EG').E}・協調+${R.herdCoop || 1}${cbT('E')}` : null,
+        GG: R.herd ? `群体融合：P${R.herdCost || 6} を払い、G+${slotAmt(st, 'GG').G}・協調+${R.herdCoop || 1}${cbT('G')}` : null,
+        ALL: `資源合成：E+${slotAmt(st, 'ALL').E}・G+${slotAmt(st, 'ALL').G}・P+${slotAmt(st, 'ALL').P}${R.coopMode ? '' : '（協調 1 つにつき、選んだ資源 +1）'}`,
+        PB: R.pbG === 0 && R.pbBodyLv ? `自己複製：P+${pbBase(st)}（身体 Lv 1 つにつき +${R.pbBodyLv}。倍になるのは ${pbBase(st)} だけ・協調加算なし）` : null,
+        MB: R.massBodyL ? `淘汰(身体)：P${R.massCost} を払い、生命核+${R.massBodyL}・痕跡+${R.massBodyGem || 1}${ret}` : null,
+        MI: R.basicMax ? `淘汰(知性)：P${R.massCost} を払い、基本形質を ${R.miCount || 2} 枚 無料で取る${ret}` : null,
+        MS: `淘汰(社会)：P${R.msCost || R.massCost} を払い、協調+${R.msCoop !== undefined ? R.msCoop : 3}${ret}`,
+        MM: R.mmLv && R.lvTimes ? `淘汰(代謝)：P${R.mmCost || R.massCost} を払い、E+${(R.mmGain || sc(st, 10)) - R.mmLv}（身体 Lv 1 つにつき +${R.mmLv}）・G+${(R.mmGain || sc(st, 10)) - R.mmLv}（知性 Lv 1 つにつき +${R.mmLv}）${ret}` : null,
+        BRD: R.coef2 && R.breedL && R.breed.every(c => c === R.breed[0]) ? `繁殖：P${R.breed[0]} か生命核 ${R.breedL} を払い、繁栄度を 1 段上げる（×${R.coef2.breedBase || 3} から ×${(R.coef2.breedBase || 3) + R.breed.length} まで・痕跡に掛ける）${R.mbMode === 'multi' ? '。P の段と生命核の段は 1 段ずつ同時にしてよい' : ''}` : null,
+        TRT: R.traitShared && R.traitChoice ? '形質獲得：形質プールの札を 1 枚取る（札の G を払う）。強は各 1 枚だけ・弱は何枚でも（強が残っていても弱を選べる）。何人でも置ける' : null,
+        ORG: !R.organExcl && R.organSameEffect ? `器官形成：器官の場の札を 1 枚形成する（E${oc[0]}+G${oc[1]}）。何人でも置ける` : null,
+        BST: R.burst && R.burstMul ? `急速形成：同じ系統の器官を 2〜${R.burst.max || 3} 枚、続けて形成する（1 枚目は E${oc[0]}+G${oc[1]}・2 枚目から ${R.burstMul} 倍の額・即時の効果も起きる）` : null,
+        GTH: R.gather ? `採集：E+${R.gather.E}・G+${R.gather.G}・P+${R.gather.P}・協調+${R.gather.coop}（P${R.gather.coopCostP || 0} を払う）のどれか 1 つ` : null,
+      };
+      if (A[id]) return A[id];
+    }
     if (R.tribTip2 && R.tribute && m[id] && G.SLOT_BY_ID[id] && G.SLOT_BY_ID[id].group === 'trib') { // O-198（2026-12-07 ユーザー承認・設計の判断）：「ラウンド5から・1ラウンド1人」は恩寵の見出しに 1 回・「ワーカー必須」は外す・神の加護／器官／淘汰／進化の文を短く（細目は design 13.2 とルールブックの補足）
       const TS = R.tribute.slots || {}, oc = (R.organCost || G.ORGAN_COST)[0];
-      if (id === 'TB' && TS.TB) return `神の加護：資源枠 1 つをその場で使う（使用済みでも・もらう量 ${TS.TB.mul || 2} 倍）。このラウンドの残りの手番、自分の資源枠のもらう量 ${TS.TB.mul || 2} 倍`;
+      if (id === 'TB' && TS.TB) return `神の加護：資源枠 1 つをその場で使う（使用済みでも・獲得量 ${TS.TB.mul || 2} 倍）。このラウンドの残りの手番、自分の資源枠の獲得量 ${TS.TB.mul || 2} 倍`;
       if (id === 'TO' && R.toLineage && !R.organCumulative) return `器官の恩寵：E${oc[0]}+G${oc[1]} を 1 回払って、系統 1 つを 3 枚目まで形成する（1〜2 枚持っている系統にも使える・即時の効果も起きる）`;
       if (id === 'TCU' && TS.TCU) return `淘汰の恩寵：P${TS.TCU.P || 100} を払い、ちがう種類の淘汰を ${TS.TCU.n || 2} 回続けて行う（使用済みの淘汰も使える）`;
       if (id === 'TJ' && TS.TJ) return `進化の恩寵：進化を ${TS.TJ.n || 2} 回（同じトラックでも別でも）、E で払う分から合計 E${sc(st, TS.TJ.disc || 0)} 引く（E の払いがない段には効かない）。報酬は通常どおり`;
@@ -1843,12 +1864,16 @@
     if (id === 'MM') { const g = p && (R.mmLv || R.mmLvMetab) ? mmGainOf(p) : { E: R.mmGain || sc(st, 10), G: R.mmGain || sc(st, 10) }; return !p && R.mmLv ? `P${mass('MM')} → ${mmForm(st).E} ${mmForm(st).G}${rt}` : `P${mass('MM')} → E+${g.E} G+${g.G}${rt}`; } // O-37：mmLv はいまの自分の量 // T18：mmGain（v3.96 で短文も）
     if (id === 'RST') return `強の値段＋E${(R.restore || {}).E || 0} → 取られた強の形質を強の効果で（1人1回）`;
     if (id === 'AMP') return `E${(R.amplify || {}).E || 0} → 器官1つ（${(R.amplify || {}).organs ? '数の効果を持つ器官' : ampTargetText(st)}）の効果を以後2倍（1人1回）`;
+    if (R.actTip2 && id === 'BST' && R.burstMul) return `同じ系統の器官を 2〜${(R.burst || {}).max || 3} 枚続けて形成（1 枚目は 1 枚の額・2 枚目から ${R.burstMul} 倍）`;
     if (id === 'BST') return `同じ系統の器官を 2〜${(R.burst || {}).max || 3} 枚続けて形成（${R.burstMul ? `1 枚目は 1 枚の額・2 枚目から ${R.burstMul} 倍` : R.organCumulative ? (R.burstFirstDiff ? '1 枚目は通常どおり・2 枚目から定価' : '各々の定価（差額にならない）') : '各々の値段'}・ワーカー 1）`;
     if (id === 'PASS') return '何も得ない（置ける場所が無いときに）';
+    if (R.actTip2 && id === 'GTH') { const g = R.gather || {}; return `E${g.E}／G${g.G}／P${g.P} のどれか1つ、または P${g.coopCostP || 0}→協調+${g.coop}`; }
     if (id === 'GTH') { const g = R.gather || {}; return `E${g.E}／G${g.G}／P${g.P} のどれか1つ、または P${g.coopCostP || 0}→協調+${g.coop}（弱い資源・置ける場所が無いときに）`; }
     if (id === 'GEM') return R.tribute && R.tribute.flatG ? `G${sc(st, R.tribute.flatG)} → ${tribOutText(st, 'G')}${R.tributeOnceGame ? '' : `（共用・${tribLimitText(st)}）`}` : `G(${sc(st, 10)}−形質数×${sc(st, 1)}・下限${sc(st, 5)}${R.gemsetEscalate ? '・購入ごとに+' + R.gemsetEscalate : ''}) → 祝福+1${R.gemsetShared ? '（共用）' : ''}`;
     if (id === 'TE' && R.tribute) return `E${sc(st, R.tribute.slots.TE.E)} → 祝福+1`; if (id === 'TP' && R.tribute) return `P${sc(st, R.tribute.slots.TP.P)} → 祝福+1`; if (id === 'TR' && R.tribute) return `E${sc(st, R.tribute.slots.TR.E)}+P${sc(st, R.tribute.slots.TR.P)} → 痕跡+1`;
     if (id === 'TO' && R.tribute && R.tribTip2 && R.toLineage && !R.organCumulative) return `E${(R.organCost || G.ORGAN_COST)[0][0]}+G${(R.organCost || G.ORGAN_COST)[0][1]} を 1 回払って、系統 1 つを 3 枚目まで`; if (id === 'TO' && R.tribute) return R.toLineage ? (R.organCumulative ? '系統 1 つを 1 段目の定価で 3 段目まで' : `E${(R.organCost || G.ORGAN_COST)[0][0]}+G${(R.organCost || G.ORGAN_COST)[0][1]} を 1 回払って、系統 1 つを 3 段目まで`) : '器官1枚を無料（＋もう1枚を半額）'; if (id === 'TT' && R.tribute) return `G${sc(st, (R.tribute.slots.TT || {}).G || 0)} → 形質${(R.tribute.slots.TT || {}).n || 2}枚まで無料`; if (id === 'TA' && R.tribute) return `宝石の色を${(R.tribute.slots.TA || {}).n || 2}個まで替える`; if (id === 'TAL' && R.tribute && (R.tribute.slots.TAL || {}).pair) { const A = R.altar ? R.altar.cost : {}; return `祭壇の手 1 回を半額（${ALTAR_KEYS.filter(k => A[k] !== undefined).map(k => (k === 'coop' ? '協調' : k === 'L' ? '生命核' : k) + Math.ceil(A[k] / 2)).join('／')}・${R.altarDouble && R.altarDouble.adjacent ? '隣り合う 2 口まで' : R.altarDouble ? '2 口まで' : '1 口'}）`; } if (id === 'TAL' && R.tribute) { const A = R.altar ? R.altar.cost : {}; return `祭壇の払い口 1 つを半額（${ALTAR_KEYS.filter(k => A[k] !== undefined).map(k => (k === 'coop' ? '協調' : k === 'L' ? '生命核' : k) + Math.ceil(A[k] / 2)).join('／')}）`; } if (id === 'TLF' && R.tribute) return `生命核+${((R.tribute.slots || {}).TLF || {}).L || 3}`; if (id === 'TBR' && R.tribute && btR(R).both) return `繁殖を${breedTribJp(R)}${/\d$/.test(breedTribJp(R)) ? ' ' : ''}で（P${breedTribCost(R, 'P', 0)} の段・生命核${breedTribCost(R, 'L')} の段${R.breedTrib.normal ? '・通常の繁殖と同じ段数' : '・両方で 2 段まで'}）`; if (id === 'TBR' && R.tribute) return `繁殖 1 段を半額（P${Math.ceil(R.breed[0] / 2)}${R.breedL ? `／生命核${Math.ceil(R.breedL / 2)}` : ''}）`; if (id === 'TB' && R.tribute && R.tribTip2) return `資源枠 1 つをその場で（使用済みでも）＋残りの手番は資源枠が${(R.tribute.slots.TB || {}).mul || 2}倍`; if (id === 'TB' && R.tribute) return `資源枠1つを今すぐ（使用済みでも）＋残りの手番は資源枠が${(R.tribute.slots.TB || {}).mul || 2}倍${(R.tribute.slots.TB || {}).instantVg && R.finalSlotVg && !R.finalSlotVg.noBoost ? '（今すぐの 1 回にも最終ラウンドの祝福+1）' : ''}${(R.tribute.slots.TB || {}).lockBypass ? '・このあと緊急進出・協調進出は不可' : ''}`; if (id === 'TJ' && R.tribute) return `進化2回・E の支払い −E${sc(st, (R.tribute.slots.TJ || {}).disc || 0)}`;
+    if (R.actTip2 && id === 'TRT') return 'G を払い形質を取得';
+    if (id === 'BRD' && R.actTip2 && R.coef2 && R.breed.every(c => c === R.breed[0])) return `P${eff(R.breed[0], p ? breedCost(p) : null)}→繁栄度+1（${R.breed.length}段）${R.breedL ? `（または生命核L${R.breedL}）` : ''}`;
     if (id === 'BRD') return R.coef2 ? `${R.breed.every(c => c === R.breed[0]) ? `P${eff(R.breed[0], p ? breedCost(p) : null)}→繁栄度+1（${R.breed.length}段）` : R.breed.map((c, i) => `P${c}→×${(R.coef2.breedBase || 3) + i + 1}`).join(' / ')}${R.breedL ? `（または生命核L${R.breedL}）` : ''}（ワーカー必須）` : `P${R.breed[0]}→×4 / P${R.breed[1]}→×5${R.breedL ? `（または生命核L${R.breedL}）` : ''}（ワーカー必須）`;
     if (id === 'TRK') { const L6 = R.lv6Pay && (R.maxLv || 5) >= 6; const base = L6 ? `${R.step.slice(1, 5).join('/')}E・Lv6 はトラックの資源（ワーカー必須）` : `${R.step.slice(1).join('/')}E（ワーカー必須）`; if (!p) return base; const top = t => L6 && p.lv[t] === 5 && lv6PayDef(p, t); const mine = G.TRACKS.map(t => { const c = stepCost(p, t); return c === null ? null : { t, c }; }).filter(Boolean); const diff = mine.some(({ t, c }) => !top(t) && c !== ((t === 'body' && R.bodyStep) ? R.bodyStep : R.step)[p.lv[t]]); return diff ? `${base}　あなたの次の段：${mine.map(({ t, c }) => `${G.TRACK_INFO[t].name.split('・')[0]}${top(t) ? ' ' + lv6CostText(p, t) : 'E' + c}`).join('／')}` : base; } // O-127：Lv6 の段は E でなくトラックの資源で表示
     if (id === 'EG' && R.herd) return `P${R.herdCost || 6} → +${slotAmt(st, 'EG').E}E ＋ 協調+1`;
@@ -1859,6 +1884,7 @@
     if (id === 'EXP') return `G${eff(R.expressCost || 10, p ? gSlotCost(p, R.expressCost || 10) : null)} → 痕跡+1（先駆なし）`;
     if (id === 'P8' && R.p8) return `+${R.p8}P`;
     if (id === 'TRT' && R.traitShared) return 'Gを払い形質を取得（共用・排他なし）';
+    if (id === 'ORG' && R.actTip2 && R.organSameEffect && R.organLateFee === 0 && (R.organCost || G.ORGAN_COST).every(c => c[0] === (R.organCost || G.ORGAN_COST)[0][0] && c[1] === (R.organCost || G.ORGAN_COST)[0][1])) return `E${(R.organCost || G.ORGAN_COST)[0][0]}+G${(R.organCost || G.ORGAN_COST)[0][1]}`;
     if (id === 'ORG') { const oc = R.organCost || G.ORGAN_COST; return oc.map(([e, g]) => `${e}E+${g}G`).join(' / ') + (R.organSameEffect ? (R.organLateFee !== 0 ? `（代償 +${sc(st, R.organLateFee || 1)}E）` : '') : '（弱はG0' + (R.organEscalate ? `・所持${R.organEscalate}枚ごとに+1E` : '') + '）'); }
     if (id === 'E5') return `+${slotAmt(st, 'E5').E}E`; if (id === 'G3') return `+${slotAmt(st, 'G3').G}G`; if (id === 'ALL') { const a = slotAmt(st, 'ALL'); return `+${a.E}E +${a.G}G +${a.P}P`; } if (id === 'PB') return R.pbG === 0 ? `P+${pbBase(st)}${R.pbBodyLv ? `＋身体 Lv×${R.pbBodyLv}` : ''}` : `G${eff(sc(st, 2), p ? pbCost(p) : null)} → P+${pbGain(st)}`;
     if (id === 'SCAN') return `E${sc(st, 5)} → 他者の最高Lv×${sc(st, 2)}の資源`; if (id === 'CNV') return `E${sc(st, 2)}→G${sc(st, 1)} / G${sc(st, 2)}→E${sc(st, 1)} / P${sc(st, 8)}→E${sc(st, 3)} / P${sc(st, 8)}→G${sc(st, 2)}`;

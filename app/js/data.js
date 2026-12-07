@@ -163,7 +163,7 @@
   G.RULESETS.t9 = G.scaleRuleset(G.RULESETS.t7, 1, { name: '仮値セットT9（資源1倍・協調12）', coopMode: 'third', coopMax: 12, coopGemAt: 9, hc3RoundUp: false, hc3Bonus: 1, mg3Inc: 1,
     gates: Object.assign({}, G.RULESETS.t7.gates, { social: [0, 0, 3, 6, 9, 12] }),
     traitCosts: { JI: [11, 9], JB: [13, 11], DV: [6, 5], MB: [10, 8], MC: [5, 4], DG: [5, 4], NC: [7, 6], NB: [5, 4], NM: [7, 6], NL: [10, 9], NF: [6, 5], NR: [5, 4] } });
-  G.VERSION = '5.46'; // 画面の表示用（README の版と合わせる。公開時は index.html の ?v= も上げる＝キャッシュ対策）
+  G.VERSION = '5.47'; // 画面の表示用（README の版と合わせる。公開時は index.html の ?v= も上げる＝キャッシュ対策）
   // 2026-10-30 ユーザー試行：T8 の5ラウンド版（通常4＋神の到来1）。「全トラック・係数が上がり切る」のを防ぐ（AI56）。既定は T8（7R）のまま
   G.RULESETS.t8s = Object.assign({}, G.RULESETS.t8, { name: '仮値セットT8・5ラウンド（4＋神の到来1・試行）', rounds: 5, tribute: Object.assign({}, G.RULESETS.t8.tribute, { openRound: 5 }),
     lv6Pay: Object.assign({}, G.RULESETS.t8.lv6Pay, { body: { L: 3 } }),
@@ -457,7 +457,8 @@
       Tl3: { strong: '形質のGコスト−12', weak: '同' } }),
     changed: ['Lm3', 'Mg3', 'Nv2', 'Tl3'] }); }
   { const T64 = G.RULESETS.t64; G.RULESETS.t65 = Object.assign({}, T64, { name: 'T65（T64＋呼吸核の収入を 全種+5 に）',
-    boostMax: true, tribTip2: true, tribute: Object.assign({}, T64.tribute, { slots: Object.assign({}, T64.tribute.slots, { TB: Object.assign({}, T64.tribute.slots.TB, { lockBypass: false }) }) }), // O-198（2026-12-07 ユーザー承認・設計の判断）：神の加護の後も緊急進出・協調進出・擬態ができる（lockBypass をやめる）・倍率は高い方 1 つ（boostMax）・恩寵の札の文（tribTip2）。T66 も引き継ぐ
+    boostMax: true, tribTip2: true, actTip2: true, // O-199（2026-12-07 ユーザー承認・設計の判断）：アクションの札の文（表示だけ）
+    tribute: Object.assign({}, T64.tribute, { slots: Object.assign({}, T64.tribute.slots, { TB: Object.assign({}, T64.tribute.slots.TB, { lockBypass: false }) }) }), // O-198（2026-12-07 ユーザー承認・設計の判断）：神の加護の後も緊急進出・協調進出・擬態ができる（lockBypass をやめる）・倍率は高い方 1 つ（boostMax）・恩寵の札の文（tribTip2）。T66 も引き継ぐ
     mg3Inc: 5, organTextOv: Object.assign({}, T64.organTextOv, { // O-192（2026-12-07 ユーザー承認）：器官の文を「時」にそろえる（即時、／収入時、）・値と決まりは T64 のまま
       Mg1: { strong: '収入時、E+{2}', weak: '収入時、E+{1}' },
       Li1: { strong: '即時、好きな資源+9', weak: '同' },
@@ -473,7 +474,7 @@
       Hc3: { strong: '資源枠を使うたび、その枠の資源 +3（協調加算に足す）。群体同期・群体融合を行うたび協調+1', weak: '同', strongB: '資源枠を使うたび、その枠の資源 +3（協調加算に足す）。群体同期・群体融合を行うたび協調+1', weakB: '同' },
       Pu1: { strong: '収入時、P+12', weak: '同' },
       Pu2: { strong: '収入時、P+20', weak: '同' },
-      Pu3: { strong: '緊急進出でもらう量が 4 倍', weak: '同' },
+      Pu3: { strong: '緊急進出の獲得量が 4 倍', weak: '同' },
       Fk1: { strong: '収入時、P+12', weak: '同' },
       Fk2: { strong: '即時、P+24。収入時、P+12', weak: '同' },
       Fk3: { strong: '即時、P+30。さらに手番を使わずに繁殖を 1 回してよい（払いは通常通り）。収入時、P+12', weak: '同' },
@@ -503,7 +504,7 @@
       MB: ['繁殖 1 回で、P で上げる段と生命核で上げる段をそれぞれ 2 段まで進めてよい。淘汰(身体)の P の払い −24','繁殖の P の払い −15（1 段ごと）。淘汰(身体)の P の払い −12'],
       NF: ['身体・知性・社会・代謝の Lv3★・Lv5★ で、後から着いても強の報酬を選べる。Lv5★ では先駆の痕跡+1 も','身体・知性・社会・代謝の Lv3★ で、後から着いても強の報酬を選べる'],
       DV: ['二段進化・三段進化で Lv6 に入れる（Lv4 から二段・Lv3 から三段）。三段進化を使える','二段進化で Lv6 に入れる（Lv4 から二段＝Lv5 の額と Lv6 の払いを合わせて手番 1 つ）'],
-      NM: ['1 ラウンドに 1 回、使用済みの資源枠か自己複製を無料で使える。もらう量は 2 倍','1 ラウンドに 1 回、E6 を払って、使用済みの資源枠か自己複製を使える。もらう量は 2 倍'],
+      NM: ['1 ラウンドに 1 回、使用済みの資源枠か自己複製を無料で使える。獲得量は 2 倍','1 ラウンドに 1 回、E6 を払って、使用済みの資源枠か自己複製を使える。獲得量は 2 倍'],
       JB: ['即時、生命核の投入 +3（生命核は減らない・届けば身体が自動進化）＋痕跡+1','即時、生命核の投入 +2（生命核は減らない・届けば身体が自動進化）'],
       NP: ['繁栄度を 1 段上げるたび、E25・G15・P40 から 1 つ受け取る','繁栄度を 1 段上げるたび、E15・G9・P25 から 1 つ受け取る'],
       JS: ['即時、星海を 1 段進めてよい（条件の 2 種のうち 1 種だけ払う・Lv6 には入れない）。進んだら痕跡+1','即時、星海を 1 段進めてよい（条件の 2 種のうち 1 種だけ払う・Lv6 には入れない）'],
