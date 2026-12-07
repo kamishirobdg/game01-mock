@@ -115,3 +115,6 @@ html[data-board] #app .grid {
 
 /* ---------- 7 手番の帯の「（R1 3手目）」（O-185・ui.js の turnBar・一覧の表示でも出る） ---------- */
 .turnbar .tbrnd { margin-left:2px; font-weight:600; opacity:.85; letter-spacing:.5px; }
+
+/* O-197（ユーザー 2026-12-07）：盤では「このラウンド」の印を出さない（中央の神託は丸そのものが表す）。ヘッダのラウンドの札の神託の印も盤のときは省く（凡例にも載せない） */
+html[data-board] .rpill .fxw.w-round { display:none; }
