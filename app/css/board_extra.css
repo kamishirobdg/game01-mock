@@ -142,3 +142,8 @@ html[data-board] #app .grid .panel.excl .sgroup > .slot:is([data-slot="MB"], [da
 /* O-204（ユーザー 2026-12-07「足す」）：ヘッダの「ルーム コード」の札（O-203・押すと席と名前の窓）に押せる印の ▾ を添える（一覧・盤とも） */
 .pill.roompill::after { content:'▾'; margin-left:4px; font-size:.85em; opacity:.75; }
 .pill.roompill:hover { filter:brightness(1.12); }
+
+/* O-207（開発の知らせ 2026-12-07・1920 幅で胞子（強）の行が形質の板の右端から 16px はみ出し P+40 が切れる）：O-202 の「または」の ／（.fxor）は詰める処理（board.js の fit1〜fit5）の対象外で 14px のままだった → 形質の板の中では字を小さく・左右の余白をなくす */
+html[data-board] #app .grid .tgrid > .tcard > .fx .fxor { font-size:11px; margin:0 -1px; }
+html[data-board] #app .grid .tgrid > .tcard > .fx:is(.fit3, .fit4, .fit5) .fxor { font-size:10px; margin:0 -2px; }
+html[data-board] #app .grid .tgrid > .tcard > .fx:is(.fit4, .fit5) .fxmore { padding:0 1px; }
