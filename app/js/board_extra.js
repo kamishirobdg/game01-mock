@@ -32,14 +32,14 @@
   function apply() { if (!onBoard()) return; legend(); graceOpen(); }
 
   // ---------- 1 詳細の札 ----------
-  var SEL = '.lane .node, .lane .slot.starstep, .ogrid .ocard, .owned .ocard, .tgrid .tcard, .panel.excl .slot, .panel.shared2 .slot, .oracle .orc';
+  var SEL = '.lane .node, .lane .slot.starstep, .ogrid .ocard, .owned .ocard, .owned .fxtag, .tgrid .tcard, .panel.excl .slot, .panel.shared2 .slot, .oracle .orc'; // .owned .fxtag＝特殊器官（O-206）
   var cur = null, tip = null, tmr = 0;
   var DELAY = 700; // 載せたまま 0.7 秒で出す（なぞるだけでは出ない・O-189）
   var fine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : { matches: true };
   function ownText(n) { var s = ''; n.childNodes.forEach(function (c) { if (c.nodeType === 3) s += c.textContent; }); return s.trim() || n.textContent.trim(); } // 痕跡などの絵の読み上げ名は入れない
   function nameOf(el, full) {
     var n = el.querySelector(':scope > b, :scope > .pname, :scope > .node-lv');
-    var t = n ? ownText(n) : '';
+    var t = n ? ownText(n) : el.matches('.fxtag') ? ownText(el) : ''; // 特殊器官の札は名前が札の字そのもの（O-206）
     if (!t || /^Lv\d/.test(t)) { var lane = el.closest('.lane'); var lb = lane && lane.querySelector('.lane-lbl'); if (lb) t = lb.textContent.trim() + ' ' + (t || ''); }
     return t || full.split(/[\n：]/)[0];
   }
@@ -56,7 +56,7 @@
     var tx = document.createElement('div'); tx.className = 'dtx';
     var lines = full.split('\n');
     // 1 行目：「名前：説明」なら説明だけを残す（O-189・段や枠の説明が消えていた）。「：」の無い 1 行目は名前なので省く
-    if (!orc) { var k = lines[0].indexOf('：'); lines[0] = k >= 0 ? lines[0].slice(k + 1) : ''; }
+    if (!orc && !el.matches('.fxtag')) { var k = lines[0].indexOf('：'); lines[0] = k >= 0 ? lines[0].slice(k + 1) : ''; } // 特殊器官の札の title は文だけ（名前を含まない）
     if (track) lines = lines.reduce(function (a, ln, i) { return a.concat(i === 0 ? ln.split(/(?:／(?=[強弱]：))|。(?=.)/) : [ln]); }, []); // 強／弱・文ごとに行を分ける
     lines.forEach(function (ln, i) { ln = ln.trim(); if (!ln || ln === '開始') return; var p = document.createElement('div'); p.textContent = ln; if (/^×/.test(ln)) p.className = 'dng'; else if (/^(コスト|.+が\d+に達すると)/.test(ln)) p.className = 'dsub'; else if (track && /^[強弱]：/.test(ln)) { p.className = 'dsw'; } tx.appendChild(p); });
     if (!tx.children.length && !fx.length) return;
