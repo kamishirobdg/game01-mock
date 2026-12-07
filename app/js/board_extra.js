@@ -32,7 +32,7 @@
   function apply() { if (!onBoard()) return; legend(); graceOpen(); }
 
   // ---------- 1 詳細の札 ----------
-  var SEL = '.lane .node, .lane .slot.starstep, .ogrid .ocard, .owned .ocard, .tgrid .tcard, .panel.excl .slot, .panel.shared2 .slot';
+  var SEL = '.lane .node, .lane .slot.starstep, .ogrid .ocard, .owned .ocard, .tgrid .tcard, .panel.excl .slot, .panel.shared2 .slot, .oracle .orc';
   var cur = null, tip = null, tmr = 0;
   var DELAY = 700; // 載せたまま 0.7 秒で出す（なぞるだけでは出ない・O-189）
   var fine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : { matches: true };
@@ -47,14 +47,16 @@
   function show(el) {
     var full = el.dataset.dtitle || ''; if (!full) return;
     var d = document.createElement('div'); d.className = 'dcard'; d.setAttribute('role', 'tooltip');
-    var h = document.createElement('div'); h.className = 'dhd'; h.textContent = nameOf(el, full); d.appendChild(h);
+    var orc = el.matches('.oracle .orc') && full.match(/^(R\d)　(.+?)　(.+)$/); // 神託の札：「R2　神託：進出　文」を見出しと文に（O-193）
+    if (orc) full = orc[3];
+    var h = document.createElement('div'); h.className = 'dhd'; h.textContent = orc ? orc[1] + ' ' + orc[2] : nameOf(el, full); d.appendChild(h);
     var track = el.matches('.lane .node, .lane .slot.starstep'); // O-189：トラックの段は記号が盤にそのまま見えているので、札は文の説明だけ
     var fx = track ? [] : [].slice.call(el.querySelectorAll('.fx, .picto')).filter(function (x) { return !x.parentElement.closest('.fx, .picto'); });
     if (fx.length) { var w = document.createElement('div'); w.className = 'dfx'; fx.forEach(function (x) { var c = x.cloneNode(true); c.querySelectorAll('.fxmore').forEach(function (m) { m.remove(); }); w.appendChild(c); }); d.appendChild(w); }
     var tx = document.createElement('div'); tx.className = 'dtx';
     var lines = full.split('\n');
     // 1 行目：「名前：説明」なら説明だけを残す（O-189・段や枠の説明が消えていた）。「：」の無い 1 行目は名前なので省く
-    var k = lines[0].indexOf('：'); lines[0] = k >= 0 ? lines[0].slice(k + 1) : '';
+    if (!orc) { var k = lines[0].indexOf('：'); lines[0] = k >= 0 ? lines[0].slice(k + 1) : ''; }
     if (track) lines = lines.reduce(function (a, ln, i) { return a.concat(i === 0 ? ln.split(/(?:／(?=[強弱]：))|。(?=.)/) : [ln]); }, []); // 強／弱・文ごとに行を分ける
     lines.forEach(function (ln, i) { ln = ln.trim(); if (!ln || ln === '開始') return; var p = document.createElement('div'); p.textContent = ln; if (/^×/.test(ln)) p.className = 'dng'; else if (/^(コスト|.+が\d+に達すると)/.test(ln)) p.className = 'dsub'; else if (track && /^[強弱]：/.test(ln)) { p.className = 'dsw'; } tx.appendChild(p); });
     if (!tx.children.length && !fx.length) return;
