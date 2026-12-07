@@ -14,6 +14,8 @@
 .dcard .dtx > div { white-space:pre-wrap; }
 .dcard .dtx > .dfirst { display:none; } /* 1 行目は名前（見出しと同じ）なので省く */
 .dcard .dtx > .dng { margin-top:4px; color:#ff9a8a; font-size:12px; }
+.dcard .dtx > .dsw + .dsw { margin-top:3px; } /* O-189：トラックの段の 強／弱 を 1 行ずつ */
+.dcard .dtx > .dsub { margin-top:4px; font-size:12px; opacity:.75; }
 html[data-theme="light"]:not([data-board]) .dcard { background:#fffdf6; color:#2a2a2a; border-color:#b8902f; }
 
 /* ---------- 2 先駆が取られた★の段：先駆の分を暗く・灰色に（字は読める濃さ）。後から先駆を得る手段があるので消さない ---------- */

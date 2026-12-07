@@ -34,10 +34,12 @@
   // ---------- 1 詳細の札 ----------
   var SEL = '.lane .node, .lane .slot.starstep, .ogrid .ocard, .owned .ocard, .tgrid .tcard, .panel.excl .slot, .panel.shared2 .slot';
   var cur = null, tip = null, tmr = 0;
+  var DELAY = 700; // 載せたまま 0.7 秒で出す（なぞるだけでは出ない・O-189）
   var fine = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : { matches: true };
+  function ownText(n) { var s = ''; n.childNodes.forEach(function (c) { if (c.nodeType === 3) s += c.textContent; }); return s.trim() || n.textContent.trim(); } // 痕跡などの絵の読み上げ名は入れない
   function nameOf(el, full) {
     var n = el.querySelector(':scope > b, :scope > .pname, :scope > .node-lv');
-    var t = n ? n.textContent.trim() : '';
+    var t = n ? ownText(n) : '';
     if (!t || /^Lv\d/.test(t)) { var lane = el.closest('.lane'); var lb = lane && lane.querySelector('.lane-lbl'); if (lb) t = lb.textContent.trim() + ' ' + (t || ''); }
     return t || full.split(/[\n：]/)[0];
   }
@@ -46,10 +48,16 @@
     var full = el.dataset.dtitle || ''; if (!full) return;
     var d = document.createElement('div'); d.className = 'dcard'; d.setAttribute('role', 'tooltip');
     var h = document.createElement('div'); h.className = 'dhd'; h.textContent = nameOf(el, full); d.appendChild(h);
-    var fx = [].slice.call(el.querySelectorAll('.fx, .picto')).filter(function (x) { return !x.parentElement.closest('.fx, .picto'); });
+    var track = el.matches('.lane .node, .lane .slot.starstep'); // O-189：トラックの段は記号が盤にそのまま見えているので、札は文の説明だけ
+    var fx = track ? [] : [].slice.call(el.querySelectorAll('.fx, .picto')).filter(function (x) { return !x.parentElement.closest('.fx, .picto'); });
     if (fx.length) { var w = document.createElement('div'); w.className = 'dfx'; fx.forEach(function (x) { var c = x.cloneNode(true); c.querySelectorAll('.fxmore').forEach(function (m) { m.remove(); }); w.appendChild(c); }); d.appendChild(w); }
     var tx = document.createElement('div'); tx.className = 'dtx';
-    full.split('\n').forEach(function (ln, i) { if (!ln.trim()) return; var p = document.createElement('div'); p.textContent = ln; if (/^×/.test(ln)) p.className = 'dng'; else if (i === 0 && fx.length) p.className = 'dfirst'; tx.appendChild(p); });
+    var lines = full.split('\n');
+    // 1 行目：「名前：説明」なら説明だけを残す（O-189・段や枠の説明が消えていた）。「：」の無い 1 行目は名前なので省く
+    var k = lines[0].indexOf('：'); lines[0] = k >= 0 ? lines[0].slice(k + 1) : '';
+    if (track) lines = lines.reduce(function (a, ln, i) { return a.concat(i === 0 ? ln.split(/(?:／(?=[強弱]：))|。(?=.)/) : [ln]); }, []); // 強／弱・文ごとに行を分ける
+    lines.forEach(function (ln, i) { ln = ln.trim(); if (!ln || ln === '開始') return; var p = document.createElement('div'); p.textContent = ln; if (/^×/.test(ln)) p.className = 'dng'; else if (/^(コスト|.+が\d+に達すると)/.test(ln)) p.className = 'dsub'; else if (track && /^[強弱]：/.test(ln)) { p.className = 'dsw'; } tx.appendChild(p); });
+    if (!tx.children.length && !fx.length) return;
     d.appendChild(tx);
     document.body.appendChild(d); tip = d;
     var r = el.getBoundingClientRect(), dw = d.offsetWidth, dh = d.offsetHeight, vw = innerWidth, vh = innerHeight;
@@ -65,7 +73,7 @@
     hide(); if (!el) return;
     var t = el.getAttribute('title'); if (t == null && el.dataset.dtitle == null) return;
     if (t != null) { el.dataset.dtitle = t; el.removeAttribute('title'); } // ブラウザの小さな title は出さない（札が代わりに出す）
-    cur = el; tmr = setTimeout(function () { if (cur === el && el.isConnected) show(el); }, 180);
+    cur = el; tmr = setTimeout(function () { if (cur === el && el.isConnected) show(el); }, DELAY);
   }, true);
   document.addEventListener('mousedown', hide, true);
   window.addEventListener('scroll', hide, true);
