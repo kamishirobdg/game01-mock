@@ -15,6 +15,7 @@
 .fxl .pc.bonus { border:1px dashed #999; padding:0 3px; color:#555; }
 .fxword { font-size:11px; color:#3a4560; font-weight:600; white-space:nowrap; }
 .fxmul { font-weight:800; font-size:13px; color:#3a4560; }
+.fxl .pc sub.fxsub { font-size:.72em; font-weight:800; line-height:1; align-self:flex-end; margin-left:-1px; color:#137a3a; } /* O-187：資源の札の右下の小さな丸数字（その数以上で受け取る） */
 .fxact { display:inline-flex; align-items:center; gap:2px; border:1.5px solid #8a93a6; border-radius:5px; padding:0 3px; background:#fff; }
 .fxfree { font-size:9px; background:#3a4560; color:#fff; border-radius:6px; padding:0 4px; white-space:nowrap; line-height:1.5; }
 .fxper, .fxeq, .fxcond { display:inline-flex; align-items:center; gap:1px; font-weight:700; color:#3a4560; white-space:nowrap; }
