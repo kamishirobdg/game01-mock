@@ -1,0 +1,75 @@
+/* O-211（デザイン）：段の恵み（仮称）の印・札。js/ui.js の boonBadge が作る
+   <span class="boonset [multi]"><span class="boon mark|card [took]" data-t="body…"><span class="bn-c">［頭文字］［記号か文］</span>［取った人のコマ］</span>…</span>
+   印＝トラックの色の丸い札（左に頭文字の丸）・札＝金の縁の小さなカード。取られた札は中身を薄くして斜線・右に取った人のコマ。
+   一覧の表示では段の中に並べ、盤の表示では段の上端の右（Lv の字の右）に置く＝段の記号と重ならない。 */
+
+.boonset { display:inline-flex; flex-wrap:wrap; align-items:center; gap:3px; vertical-align:middle; }
+.boon { --bc:#c9a640; position:relative; display:inline-flex; align-items:center; gap:3px; height:20px; box-sizing:border-box; padding:0 5px; border:1.5px solid var(--bc); border-radius:4px; background:#fff8df; color:#3a2a00; font-size:11px; line-height:1; white-space:nowrap; flex:none; }
+.boon .bn-c { display:inline-flex; align-items:center; gap:3px; }
+.boon .bn-x { font-weight:700; }
+.boon .bn-k { display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; border-radius:50%; background:var(--bc); color:#fff; font-style:normal; font-size:9px; font-weight:700; margin-left:-3px; }
+
+/* 印：トラックの色（data-t＝印のトラック） */
+.boon.mark { border-radius:10px; background:color-mix(in srgb, var(--bc) 16%, #fff); }
+.boon.mark[data-t="body"] { --bc:var(--t-red, #d04a58); }
+.boon.mark[data-t="intel"] { --bc:var(--t-blue, #2f6fdd); }
+.boon.mark[data-t="social"] { --bc:var(--t-white, #7d8aa3); }
+.boon.mark[data-t="metab"] { --bc:var(--t-green, #1f9e68); }
+.boon.mark[data-t="star"] { --bc:var(--t-star, #6a4fd0); }
+/* 札：金の縁・左上に札の角 */
+.boon.card { border-radius:3px 6px 3px 3px; background:linear-gradient(#fff8df, #f6e7b0); }
+.boon.card::before { content:''; position:absolute; top:-1.5px; right:-1.5px; width:6px; height:6px; background:linear-gradient(225deg, var(--bg, #f4f5f7) 50%, var(--bc) 50%); border-radius:0 6px 0 0; }
+
+/* 記号の中身：札の中では地と枠を外す（記号の文法はそのまま） */
+.boon .fxl { display:inline-flex; align-items:center; gap:2px; margin:0; padding:0; min-height:0; flex-wrap:nowrap; }
+.boon .fxw.w-none { display:none; }
+.boon .fxt { display:inline-flex; align-items:center; gap:2px; }
+.boon .pc { background:none !important; box-shadow:none !important; border:0 !important; padding:0 !important; margin:0 !important; height:auto; min-width:0; gap:1px; color:inherit; }
+.boon .pc b, .boon .fxmul { font-size:11px; font-weight:700; color:inherit; }
+.boon svg.ic { width:13px; height:13px; }
+.boon .fxw.w-inc svg { width:12px; height:12px; }
+.boon .fxzero { min-width:13px; height:13px; }
+
+/* 取られた札 */
+.boon.took .bn-c { opacity:.4; filter:grayscale(1); }
+.boon.took::after { content:''; position:absolute; left:3px; right:3px; top:50%; border-top:1.5px solid currentColor; opacity:.55; transform:rotate(-8deg); pointer-events:none; }
+.boon > .mk { width:15px; height:15px; line-height:15px; font-size:10px; margin:0 -3px 0 1px; border-radius:50%; text-align:center; flex:none; }
+
+/* 星海の選ぶ窓：その段の印・札を並べ、選んでいる 1 枚を浮かせる（取られた札は取った人のコマつき） */
+.boonset.pick { display:flex; justify-content:center; gap:8px; margin:6px 0 2px; }
+.boonset.pick .boon { height:30px; padding:0 9px; font-size:14px; gap:4px; border-width:2px; }
+.boonset.pick .boon .bn-k { width:18px; height:18px; font-size:11px; }
+.boonset.pick .boon svg.ic { width:18px; height:18px; }
+.boonset.pick .boon .pc b, .boonset.pick .boon .fxmul, .boonset.pick .boon .bn-x { font-size:14px; }
+.boonset.pick .boon > .mk { width:18px; height:18px; line-height:18px; font-size:11px; }
+.boonset.pick .boon:not(.took) { cursor:pointer; }
+.boonset.pick .boon:not(.took):not(.sel) { opacity:.6; }
+.boonset.pick .boon.sel { opacity:1; transform:translateY(-2px); box-shadow:0 0 0 3px color-mix(in srgb, var(--bc) 45%, transparent), 0 3px 8px rgba(0,0,0,.25); }
+
+/* 黒の表示 */
+[data-theme="dark"] .boon { background:#2d2716; color:#f3e3b0; }
+[data-theme="dark"] .boon.mark { background:color-mix(in srgb, var(--bc) 24%, #1a1d24); color:#f1f3f7; }
+[data-theme="dark"] .boon.card { background:linear-gradient(#3a321a, #2b2513); }
+
+/* 盤の表示：段の上端の右に置く（Lv の字の右〜段の右端）。星海の人数−1 枚は横に並べ、収まらなければ 2 段目へ */
+html[data-board] #app .lane .lane-body > :is(.node, .slot.starstep) > .boonset { position:absolute; top:12px; left:42px; right:7px; z-index:3; display:flex; flex-wrap:wrap; justify-content:flex-end; align-content:flex-start; gap:3px 3px; pointer-events:auto; }
+html[data-board] #app .boon { height:21px; font-size:12px; background:color-mix(in srgb, #0b191d 72%, var(--bc)); color:#fff4d2; border-width:1.5px; box-shadow:0 1px 3px rgba(0,0,0,.45); }
+html[data-board] #app .boon.mark { background:color-mix(in srgb, #0b191d 58%, var(--bc)); color:#fff; }
+html[data-board] #app .boon.card { --bc:var(--bd-gold, #e8cf7a); background:linear-gradient(#3b3016, #241d0d); color:#ffe9a8; }
+html[data-board] #app .boon.card::before { background:linear-gradient(225deg, #0b191d 50%, var(--bc) 50%); }
+html[data-board] #app .boon .pc b, html[data-board] #app .boon .fxmul { font-size:12px; color:inherit; }
+html[data-board] #app .boon svg.ic { width:14px; height:14px; }
+html[data-board] #app .boon .bn-k { width:15px; height:15px; font-size:10px; }
+html[data-board] #app .boon.took { box-shadow:none; background:rgba(11,25,29,.55); border-style:dashed; border-color:color-mix(in srgb, var(--bc) 45%, transparent); }
+html[data-board] #app .boon.took .bn-c { opacity:.35; }
+html[data-board] #app .boon > .mk { width:16px; height:16px; line-height:16px; font-size:10px; }
+/* 星海の人数−1 枚：頭文字を省いて幅を詰め（色で印のトラックが分かる）、2 枚ずつ並べる。段の記号は段の下へ寄せて上を空ける */
+/* 1 段目は Lv の字の右（字の幅の見えない詰め物）・2 段目は段の左端から。幅の広い札（E+P・基本形質）を先に置き、どの組でも 2 段に収める */
+html[data-board] #app .lane .lane-body > .slot.starstep > .boonset.multi { left:6px; right:5px; top:11px; gap:2px; }
+html[data-board] #app .lane .boonset.multi::before { content:''; flex:none; order:-2; width:32px; height:21px; }
+html[data-board] #app .lane .boonset.multi .boon { padding:0 3px; gap:2px; }
+html[data-board] #app .lane .boonset.multi .boon.wide { order:-1; }
+/* 取った人のコマは札の右上に重ねる（幅を変えない） */
+html[data-board] #app .lane .boonset.multi .boon > .mk { position:absolute; top:-7px; right:-6px; width:14px; height:14px; line-height:14px; font-size:9px; margin:0; box-shadow:0 0 0 1.5px #0b191d; }
+html[data-board] #app .lane .boonset.multi .boon .bn-k { display:none; }
+html[data-board] #app .lane .lane-body > .slot.starstep:has(> .boonset.multi) > .fxstack { justify-content:flex-end; padding-bottom:6px; box-sizing:border-box; }
