@@ -11,6 +11,7 @@
   'use strict';
   const G = globalThis.G1; if (!G) return;
   const SETS = ['t33', 't34', 't35', 't36', 't37', 't37h', 't38', 't39', 't40', 't41', 't42', 't43', 't44', 't45', 't46', 't47', 't48', 't49', 't50', 't51', 't52', 't53', 't54', 't55', 't56', 't57', 't58', 't59', 't60', 't61', 't62', 't63', 't64', 't65', 't66', 't67']; // O-170：T63 // O-168：T62 // O-167：T61 // O-160：T60 // O-157：T59 // O-154：T58 // O-151：T57 // O-149：T56 // O-147：T55 // O-145：T54 // O-137：T53 // O-108：T52 // O-51（v3.128）：T33 の数値で書く（T32 以前は文字の表示）・O-62（v3.142）：T34 は T33 と同じ数値・v3.159：T38（v3.158 で抜けていた）・T39
+  const rk = (st) => { const r = st.rules || 'v1', R = G.RULESETS[r]; return R && R.parent ? R.parent : r; }; // O-214：試遊セットは親のセットの札と記号
   const ORGAN = {
     Mg1: '手 +E6', Mg2: '! +E6 ; 手 +E3 +G3', Mg3: '手 +all4 ; ∞ =organ1',
     Tl1: '! +G6 ; ∞ ↓trait:G:6', Tl2: '! +G9 ; ! @traitw! $0 … ; ∞ ↓trait:G:9', Tl3: '! @trait! $0 … ; ∞ ↓trait:G:12',
@@ -55,7 +56,7 @@
   const OV0 = { t42: { organ: { Fk3: '! +P30 ; ! @breed! … ; 手 +P12', Pr1: '∞ ?star↑ +any9', Pr2: '! @star! …', Pr3: '! @star! x1.5 …' }, trait: { NP: ['∞ i:roundend +P2 /E ≤E10', '∞ i:roundend +P1 /E ≤E10'], DV: ['∞ i:up i:up i:up …', '∞ i:up i:up …'] }, track: { social: { 5: ['! @join! +any12', '! @join!'] } } } };
   const OV = Object.assign({}, OV0, { t43: OV0.t42, t44: OV0.t42, t45: OV0.t42, t46: OV0.t42, t47: OV0.t42, t48: Object.assign({}, OV0.t42, { trait: Object.assign({}, OV0.t42.trait, { NY: ['手 +E5 +G5 +P5 /breed', '手 +E3 +G3 +P3 /breed'] }) }) }); // T48（O-90）：結実＝繁栄度の段ごと（書ききれない但し書きが無いので … なし） // O-78：T43 は T42 と同じ記号
   OV.t49 = OV.t48; OV.t50 = OV.t49; OV.t51 = OV.t50; OV.t52 = Object.assign({}, OV.t51, { trait: Object.assign({}, OV.t51.trait, { NQ: ['∞ ?lvfivestar↑ +gem1 …', '∞ ?lvfivestar↑ +any10 …'] }) }); /* T52（O-108）：開花＝Lv5★ に着くたび（O-133：O-132 の絵 Lv5★・星海は Lv5＝…） */ // T51（O-99）：T50 と同じ差し替え // T50（O-98）：T49 と同じ // T49（O-91）：T48 と同じ差し替え
-  const on = (st) => !!st && SETS.includes(st.rules || 'v1');
+  const on = (st) => !!st && SETS.includes(rk(st));
   const R_ = (st) => G.RULESETS[st.rules || 'v1'];
   // O-99 の 2 段目（O-100 の結果の 2.）：ラウンドの神託 6 枚＝［このラウンドの間］［行動］［するたび］：［痕跡／祝福 +1］
   const ORACLE = { OBR: '巡 ?breed↑ +gem1', OCU: '巡 ?cull↑ +gem1', OLA: '巡 i:launch i:or ?coopadv↑ +gem1', OST: '巡 ?star↑ +gem1', OAL: '巡 ?altar↑ +bless1', OLI: '巡 ?lineage↑ +bless1' };
@@ -80,7 +81,7 @@
     Tl2: '! i:basic +traitw1 $0', Hc3: '∞ ?rslot↑ +slotres3 ; ∞ ?herd +coop1', Pr2: '! @star! -~額 …', Pr3: '! @star! -oneof …', Yr1: '手 +E2 xR', Yr2: '! +G6 ; 手 +G1 xR', Yr3: '! +any6 xR' }), // O-192：転写腺に値札 0・群心核＝資源枠を使うたびその枠の資源 +3・遊泳腺は額を払う／遊泳核は条件の 1 種だけ・年輪は ×ラウンド
     trait: Object.assign({}, OV.t64.trait, { JS: ['! @star! -oneof … ; ! +gem1', '! @star! -oneof …'], NN: ['手 ?lincount +E① +G② +P③ +any④ +4', '手 ?lincount +E① +G② +P③ +any④ +2'], MB: ['∞ i:breed x2 … ; ∞ ↓cull.body:P:24', '∞ ↓breed:P:15 … ; ∞ ↓cull.body:P:12'], NH: ['手 +all ≤20 …', '手 +all ≤15 …'] }) }); // O-187：多様＝系統の数の絵は 1 回・資源の札の右下の小さな丸数字＝その数以上で受け取る／O-188：増殖暴走は芽 1 つ＋×2・渇望は E・G・P の 1 札＋「20 まで」
   OV.t66 = OV.t65; OV.t67 = OV.t66; // O-209：札と記号は T66 と同じ（星海 Lv3・Lv5 の追随の繁栄度は star() が followPros で足す）
-  // O-190：札と記号は T65 と同じ（段の恵みは盤の Lv2・Lv4 の印と札）
+  // O-190：札と記号は T65 と同じ（開拓の報酬は盤の Lv2・Lv4 の印と札）
   function txt(st, s) {
     if (!s) return s; const R = R_(st); s = G.txt(st, s);
     s = String(s).replace(/(大量消費|淘汰)-5/g, (m, w) => w + '-' + R.massDiscLv).replace(/排他無視\+-5/g, '排他無視+-' + R.massDiscLv).replace(/-6P/g, '-' + R.mcDisc + 'P').replace(/-8P/g, '-' + R.mbDisc + 'P');
@@ -94,7 +95,7 @@
   // 記号の並び（行の配列）。無いときは null（文字の表示のまま）
   function lines(st, kind, id, which) {
     if (!on(st)) return null; let s = null;
-    const ov = OV[st.rules || 'v1'] || {};
+    const ov = OV[rk(st)] || {};
     if (kind === 'organ') s = (ov.organ || {})[id] || ORGAN[id];
     else if (kind === 'trait') { const a = (ov.trait || {})[id] || TRAIT[id]; s = a ? a[which === 'w' ? 1 : 0] : null; }
     else if (kind === 'track') { const [t, l] = id; const ox = ((ov.track || {})[t] || {})[l]; const x = ox !== undefined ? ox : TRACK[t] && TRACK[t][l]; s = Array.isArray(x) ? x[which === 'w' ? 1 : 0] : x; }
@@ -102,7 +103,7 @@
     else if (kind === 'oracle') s = ORACLE[id] || null; // O-99 の 2 段目：ラウンドの神託
     return s ? split(s) : null;
   }
-  const trackSplit = (st, t, l) => { if (!on(st)) return false; const ox = (((OV[st.rules || 'v1'] || {}).track || {})[t] || {})[l]; return Array.isArray(ox !== undefined ? ox : TRACK[t] && TRACK[t][l]); };
+  const trackSplit = (st, t, l) => { if (!on(st)) return false; const ox = (((OV[rk(st)] || {}).track || {})[t] || {})[l]; return Array.isArray(ox !== undefined ? ox : TRACK[t] && TRACK[t][l]); };
 
   // ---------- 描画（ブラウザのみ） ----------
   const ICO = { E: 'ico-e', G: 'ico-g', P: 'ico-pop', L: 'ico-life', coop: 'ico-coord', gem: 'ico-gem', W: 'ico-w', bless: 'ico-bless', trait: 'ico-trait', organ: 'ico-organ', breed: 'ico-breed', up: 'ico-up', rslot: 'ico-slot', star: 'ico-star', join: 'ico-join', launch: 'ico-launch', any: 'ico-any',

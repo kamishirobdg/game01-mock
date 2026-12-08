@@ -1,4 +1,4 @@
-/* O-211（デザイン）：段の恵み（仮称）の印・札。js/ui.js の boonBadge が作る
+/* O-211（デザイン）：開拓の報酬（仮称）の印・札。js/ui.js の boonBadge が作る
    <span class="boonset [multi]"><span class="boon mark|card [took]" data-t="body…"><span class="bn-c">［頭文字］［記号か文］</span>［取った人のコマ］</span>…</span>
    印＝トラックの色の丸い札（左に頭文字の丸）・札＝金の縁の小さなカード。取られた札は中身を薄くして斜線・右に取った人のコマ。
    一覧の表示では段の中に並べ、盤の表示では段の上端の右（Lv の字の右）に置く＝段の記号と重ならない。 */
