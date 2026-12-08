@@ -48,7 +48,7 @@
     metab: { 2: '手 +E3', 3: ['手 +E4 +G4', '! +E24'], 4: '! @sporgan!', 5: '手 +all5 (先 +all5 )', 6: L6('+bless1 /organ3') },
   };
   const TRIB = {
-    TO: '! -organ i:form1 > +organ i:form1 i:form2 i:form3 …', TB: '! @rslot! i:usedslot … ; ∞ i:round i:rslot x2', TJ: '! i:up x2 ↓:E:24',
+    TO: '! -organ i:form1 > +organ i:form1 i:form2 i:form3 …', TB: '! @rslot! i:usedslot … ; 巡 i:rslot x2', TJ: '! i:up x2 ↓:E:24',
     TAL: '! ↓altar::½ …', TLF: '! +L3', TBR: '! i:breed ↓::½ …',
     TST: '! @star -oneof …', TCU: '! -P100 > i:cull i:cull …', // T49（O-91）／O-93：星の恩寵（条件 2 種のうち 1 種だけ＝値札に O-92 の絵）・淘汰の恩寵（異なる 2 種）
   };
@@ -99,8 +99,8 @@
     if (kind === 'organ') s = (ov.organ || {})[id] || ORGAN[id];
     else if (kind === 'trait') { const a = (ov.trait || {})[id] || TRAIT[id]; s = a ? a[which === 'w' ? 1 : 0] : null; }
     else if (kind === 'track') { const [t, l] = id; const ox = ((ov.track || {})[t] || {})[l]; const x = ox !== undefined ? ox : TRACK[t] && TRACK[t][l]; s = Array.isArray(x) ? x[which === 'w' ? 1 : 0] : x; }
-    else if (kind === 'trib') { const R = R_(st); const TS = (R.tribute || {}).slots || {}; s = id === 'TBR' && (R.breedTrib || {}).both ? `! -P${G.breedTribCost(R, 'P', 0)} > i:breed ; ! -L${G.breedTribCost(R, 'L')} > i:breed …` : id === 'TAL' && (TS.TAL || {}).pair ? '! i:altar x2 i:adj ↓::½ …' : id === 'TO' && R.tribTip2 && R.toLineage && !R.organCumulative ? '! -organ i:form1 > i:lineage' /* O-198：得る側は 3 枚そろえた系統の絵 1 つ */ : id === 'TB' && TS.TB ? `! @rslot! i:usedslot${TS.TB.instantVg && R.finalSlotVg && !R.finalSlotVg.noBoost ? ' +bless1' : ''} … ; ∞ i:round i:rslot x${TS.TB.mul || 2}${TS.TB.lockBypass ? ' %launch %coopadv' : ''}` : id === 'TJ' && TS.TJ ? `! i:up x${TS.TJ.n || 2} ↓:E:${G.sc(st, TS.TJ.disc || 0)}` : TRIB[id]; } // T39（O-68）：祭壇の恩寵 2 口・加護の倍率と祝福・進化の恩寵の値引きは数値セットから // T37（O-65）：P の段・生命核の段（両方で 2 段）
-    else if (kind === 'oracle') s = ORACLE[id] || null; // O-99 の 2 段目：ラウンドの神託
+    else if (kind === 'trib') { const R = R_(st); const TS = (R.tribute || {}).slots || {}; s = id === 'TBR' && (R.breedTrib || {}).both ? `! -P${G.breedTribCost(R, 'P', 0)} > i:breed ; ! -L${G.breedTribCost(R, 'L')} > i:breed …` : id === 'TAL' && (TS.TAL || {}).pair ? '! i:altar x2 i:adj ↓::½ …' : id === 'TO' && R.tribTip2 && R.toLineage && !R.organCumulative ? '! -organ i:form1 > i:lineage' /* O-198：得る側は 3 枚そろえた系統の絵 1 つ */ : id === 'TB' && TS.TB ? `! @rslot! i:usedslot${TS.TB.instantVg && R.finalSlotVg && !R.finalSlotVg.noBoost ? ' +bless1' : ''} … ; 巡 i:rslot x${TS.TB.mul || 2}${TS.TB.lockBypass ? ' %launch %coopadv' : ''}` : id === 'TJ' && TS.TJ ? `! i:up x${TS.TJ.n || 2} ↓:E:${G.sc(st, TS.TJ.disc || 0)}` : TRIB[id]; } // T39（O-68）：祭壇の恩寵 2 口・加護の倍率と祝福・進化の恩寵の値引きは数値セットから // T37（O-65）：P の段・生命核の段（両方で 2 段）
+    else if (kind === 'oracle') s = id === 'OBR' && R_(st).obrStar ? '巡 ?pros↑ +gem1' : ORACLE[id] || null; // O-99 の 2 段目：ラウンドの神託 // O-217：神託：繁殖は繁栄度を数えるセット（obrStar＝T65〜）では繁栄度の絵
     return s ? split(s) : null;
   }
   const trackSplit = (st, t, l) => { if (!on(st)) return false; const ox = (((OV[rk(st)] || {}).track || {})[t] || {})[l]; return Array.isArray(ox !== undefined ? ox : TRACK[t] && TRACK[t][l]); };
