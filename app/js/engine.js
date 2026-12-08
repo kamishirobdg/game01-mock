@@ -527,13 +527,14 @@
     if (st.shared.used[key] === undefined) { st.shared.used[key] = p.id; return { bypass: null }; }
     if (opt.second) { // O-39 計測のみ massSecond：使用済みの淘汰に 2 人目として入る（W1＝協調 3／W2＝生命核 1・投入に数える／W3＝払いなし）。1 R に 2 人まで・同じ人は同じ淘汰に 2 回入れない
       const ms = RS(p).massSecond; if (!ms || s.group !== 'mass') throw new Error('この数値セットに淘汰の 2 人目はありません');
-      if (st.shared.used[key] === p.id) throw new Error('同じ淘汰に同じラウンドで 2 回は入れません');
-      if (st.shared.used[key + '#2'] !== undefined) throw new Error('この淘汰は今ラウンド 2 人まで埋まっています');
+      if (st.shared.used[key] === p.id || st.shared.used[key + '#2'] === p.id) throw new Error(MASS_MINE);
+      if (st.shared.used[key + '#2'] !== undefined) throw new Error(MASS_FULL);
       const msC = coopCost(p, ms.coop || 0, 'second'); /* T51（O-99）共生・寄生腺 */ const pay = ms.pay === 'either' ? (opt.secondPay || (p.coop >= msC ? 'coop' : 'L')) : ms.pay, n = pay === 'coop' ? (ms.pay === 'either' ? msC : coopCost(p, ms.n, 'second')) : ms.pay === 'either' ? ms[pay] : ms.n; // T31（O-44）：pay 'either'＝協調 ms.coop か生命核 ms.L を打つ人が選ぶ（secondPay）
       if (ms.pay === 'either' && !['coop', 'L'].includes(pay)) throw new Error('2 人目の払いは協調か生命核です');
-      if (ms.pay === 'either' && p.coop < msC && p.L < ms.L) throw new Error(`2 人目には協調${msC}か生命核${ms.L}が必要です`);
-      if (pay === 'coop') { if (p.coop < n) throw new Error(`2 人目には協調${n}が必要です`); p.coop -= n; opt.secondPaid = `協調${n}`; }
-      else if (pay === 'L') { if (p.L < n) throw new Error(`2 人目には生命核${n}が必要です`); p.L -= n; investL(p, st, n); opt.secondPaid = `生命核${n}`; }
+      const msW = `この淘汰はこのラウンドに ${P(st, st.shared.used[key]).name} が使いました。2 人目として入るには`; // O-212：だれが使ったかと払うもの
+      if (ms.pay === 'either' && p.coop < msC && p.L < ms.L) throw new Error(`${msW}協調${msC}か生命核${ms.L}が要ります`);
+      if (pay === 'coop') { if (p.coop < n) throw new Error(`${msW}協調${n}が要ります`); p.coop -= n; opt.secondPaid = `協調${n}`; }
+      else if (pay === 'L') { if (p.L < n) throw new Error(`${msW}生命核${n}が要ります`); p.L -= n; investL(p, st, n); opt.secondPaid = `生命核${n}`; }
       st.shared.used[key + '#2'] = p.id; return { bypass: 'second', paid: opt.secondPaid };
     }
     // 使用済み：突破手段
@@ -548,7 +549,15 @@
     const bypC = byp || coopBypassable(st, slotId, p); // 試作 bypassCoopWide：協調発進は大量消費・発現の枠も突破できる（緊急発進の対象は変えない）
     if (opt.useCoop && bypC && st.ext === 'x1') { const bc = coopCost(p, RS(p).bypassCoopCost || 2, 'bypass'); if (p.coop < bc) throw new Error(`協調が${bc}個ありません`); p.coop -= bc; oracleHit(st, p, 'OLA'); return { bypass: 'coop' }; }
     const bc0 = coopCost(p, RS(p).bypassCoopCost || 2, 'bypass'); const ways = [bypL && p.L > 0 ? '緊急進出＝生命核1' : null, bypC && st.ext === 'x1' && p.coop >= bc0 ? `協調進出＝協調${bc0}` : null].filter(Boolean);
-    throw new Error(`このスロットは今ラウンド ${P(st, st.shared.used[key]).name} が使用済みです${bypC ? (ways.length ? `（${ways.join('／')}で使えます）` : bypL ? '（生命核があれば緊急進出で使えます）' : `（協調${bc0}があれば協調進出で使えます）`) : '（次のラウンドまで待ってください）'}`);
+    throw new Error(usedMsg(st, p, slotId, bypC ? (ways.length ? `${ways.join('／')}で使えます` : bypL ? '生命核があれば緊急進出で使えます' : `協調${bc0}があれば協調進出で使えます`) : null));
+  }
+  // O-212（2026-12-08 ユーザー承認）：使用済みの枠の断りの文＝札の名前で・理由（1 ラウンドに何人まで）が分かる形に（旧「このスロットは今ラウンド P1 が使用済みです（次のラウンドまで待ってください）」）
+  const MASS_MINE = 'この淘汰はこのラウンドにもう使いました（同じ淘汰は 1 ラウンドに 1 回）', MASS_FULL = 'この淘汰はこのラウンドに 2 人が使いました（1 つの淘汰は 1 ラウンドに 2 人まで）';
+  function usedMsg(st, p, slotId, how) {
+    const key = usedKey(st, slotId), u = st.shared.used[key], s = G.SLOT_BY_ID[slotId];
+    if (s.group === 'mass' && RS(p).massSecond) { const u2 = st.shared.used[key + '#2']; if (u === p.id || u2 === p.id) return MASS_MINE + (how ? `（${how}）` : ''); if (u2 !== undefined) return MASS_FULL + (how ? `（${how}）` : ''); return `この淘汰はこのラウンドに ${P(st, u).name} が使いました（${how || '2 人目として入れます'}）`; }
+    const nm = `「${s.name}」`;
+    return (u === p.id ? `${nm}はこのラウンドにもう使いました` : `${nm}はこのラウンドに ${P(st, u).name} が使いました`) + `（${how || '1 つの枠は 1 ラウンドに 1 人'}）`;
   }
   // 試作 bypassCoopWide（2026-10-26・第39部）：協調発進の突破対象に大量消費4枠と発現を加える（拡張x1）。緊急発進（L）の対象は bypassable のまま
   function coopBypassable(st, slotId, p) { if (!(RS(p).bypassCoopWide && st.ext === 'x1')) return false; const s = G.SLOT_BY_ID[slotId]; return !!s && (s.group === 'mass' || slotId === 'EXP'); }
@@ -560,7 +569,7 @@
     const key = usedKey(st, slotId);
     if (st.shared.used[key] === undefined) return { bypass: null };
     if (opt.useL && G.RES_SLOTS.includes(slotId) && !RS(p).launchFree) { if (p.L <= 0) throw new Error('生命核がありません'); p.L -= 1; investL(p, null); return { bypass: 'L' }; }
-    throw new Error(`このスロットは今ラウンド ${P(st, st.shared.used[key]).name} が使用済みです（自由行動でも不可${p.L > 0 && !RS(p).launchFree ? '・緊急進出＝生命核1で使えます' : ''}）`);
+    throw new Error(usedMsg(st, p, slotId, `自由行動でも使えません${p.L > 0 && !RS(p).launchFree ? '・緊急進出＝生命核1で使えます' : ''}`));
   }
   function afterAction(st, p, desc, tokenUsed) {
     p.round.firstDone = true;
@@ -1959,5 +1968,5 @@
 
   G.metaCompat = (m) => (m && m.preAll === undefined ? Object.assign({}, m, { preAll: 0 }) : m); // 2026-11-30：画面で作る卓の meta には preAll: 1 が入る。無い保存（前の版）は前の決まり（収入時の選択は本人の手番の頭）で再生する。テスト・計測のスクリプトは meta に無くても新しい決まり
   Object.assign(G, { boonText, boonOrganOpts, BOON_CARD, BOON_TRACKS, boonTrackName, boonItemText, boonMultiLeft, starProsN, starGemN, starFollowOk }); // O-190 段の恵み
-  Object.assign(G, { isBasic, organCountX, startRound, mimicCostE: (p) => !p || !p.mimic || p.mimic === 'free' ? 0 : sc(p, parseInt(String(p.mimic).slice(1), 10) || 3), coopCost, oracleCard, nnLins, nySteps, ngCost, dvPerm, can3, multiTop, multiPlan, altarHalfCost, toLinCost, breedHalfCost, breedTribCost, breedTribJp, breedTribMax, breedTribP, noLateTxt, starOn, starLvText, starTop, starJumpLv, starJumpCost, starJumpOpts, starCardName, starCost, starCostText, starGem, starFirstDef, starFirstGem, starIsFirst, starProsOk, starPlan, prosRoom, breedLeft, lateFee, STAR_MAX, trialKey, trialCost, trialGem, trialDone, trialCount, altarCount, altarCost, altarNextVg, altarAdj, ALTAR_KEYS, ALTAR_JP, advanceTrack, gateCount, traitCountC, traitCountI, intelCnt6, slotAmt, incomeNow, lineageCount, cxDisc, restoreE, ampE, lineageDone, altFuelP, traitText, stepCostDouble, stepCostTriple, tribVg, tribReal, tribOutText, nrTwoLeft, breedMaxN, tribLimitText, ampOk, ampTargetText, tribOpenRound: (st) => (RS(st).tribute || {}).openRound || 6, tribSlots, sc, txt, coefB, coefC, mimicOptions, gSlotCost, traitPool, traitPoolView, traitSortView, baseTraitCost, armTraitOptions, speciesInfo, handSize, slotText, slotTip, previewGain, gainText, trackRewardText, gateLabel, gateShort, gateNote, applyEntry, rebuild, tryApply, trialBase, tryFrom, surelyIllegal, flSwapMax, reachedMilestones, newGame, chooseSpecies, chooseStartTrait, draftCards, finishSetup, apply, undo, undoRound, score, realGems, coef, virtualGems, stepCost, lv6CostText, lv6Preview, lv6PayDef, organCost, traitCost, massCost, breedCost, gemsetPrice, pbCost, pbGain, pbBase, pbAdd, mmMax, mmGainOf, flippable, mutOpts, massRet, mmForm, retForm, scanCandidates, income, availability, slotUsedBy, bypassable, coopBypassable, gateReq, autoLv, summaryRow, comboNames, organ, trait, lineageCount, cur, P, clone });
+  Object.assign(G, { usedMsg, isBasic, organCountX, startRound, mimicCostE: (p) => !p || !p.mimic || p.mimic === 'free' ? 0 : sc(p, parseInt(String(p.mimic).slice(1), 10) || 3), coopCost, oracleCard, nnLins, nySteps, ngCost, dvPerm, can3, multiTop, multiPlan, altarHalfCost, toLinCost, breedHalfCost, breedTribCost, breedTribJp, breedTribMax, breedTribP, noLateTxt, starOn, starLvText, starTop, starJumpLv, starJumpCost, starJumpOpts, starCardName, starCost, starCostText, starGem, starFirstDef, starFirstGem, starIsFirst, starProsOk, starPlan, prosRoom, breedLeft, lateFee, STAR_MAX, trialKey, trialCost, trialGem, trialDone, trialCount, altarCount, altarCost, altarNextVg, altarAdj, ALTAR_KEYS, ALTAR_JP, advanceTrack, gateCount, traitCountC, traitCountI, intelCnt6, slotAmt, incomeNow, lineageCount, cxDisc, restoreE, ampE, lineageDone, altFuelP, traitText, stepCostDouble, stepCostTriple, tribVg, tribReal, tribOutText, nrTwoLeft, breedMaxN, tribLimitText, ampOk, ampTargetText, tribOpenRound: (st) => (RS(st).tribute || {}).openRound || 6, tribSlots, sc, txt, coefB, coefC, mimicOptions, gSlotCost, traitPool, traitPoolView, traitSortView, baseTraitCost, armTraitOptions, speciesInfo, handSize, slotText, slotTip, previewGain, gainText, trackRewardText, gateLabel, gateShort, gateNote, applyEntry, rebuild, tryApply, trialBase, tryFrom, surelyIllegal, flSwapMax, reachedMilestones, newGame, chooseSpecies, chooseStartTrait, draftCards, finishSetup, apply, undo, undoRound, score, realGems, coef, virtualGems, stepCost, lv6CostText, lv6Preview, lv6PayDef, organCost, traitCost, massCost, breedCost, gemsetPrice, pbCost, pbGain, pbBase, pbAdd, mmMax, mmGainOf, flippable, mutOpts, massRet, mmForm, retForm, scanCandidates, income, availability, slotUsedBy, bypassable, coopBypassable, gateReq, autoLv, summaryRow, comboNames, organ, trait, lineageCount, cur, P, clone });
 })((typeof window !== 'undefined' ? window : globalThis).G1 = (typeof window !== 'undefined' ? window : globalThis).G1 || {});

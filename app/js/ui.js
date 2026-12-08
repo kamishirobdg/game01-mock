@@ -1047,7 +1047,7 @@
       const RCm = G.RULESETS[st.rules || 'v1']; const spendable = RCm.coopMode === 'spend' && p.coop >= 1;
       if (spendable) fields.push({ type: 'check', name: 'coopSpend', label: `協調1個を払って この枠の資源+${RCm.coopSpendGain || 3}`, value: false });
       if (id === 'ALL' && (p.coop > 0 && RCm.coopMode !== 'spend' || spendable)) fields.push(resSel('coopRes', RCm.coopMode === 'spend' ? '協調を払ったときの資源' : `協調加算の資源`));
-      if (used && (G.RES_SLOTS.includes(id) || (id === 'PB' && RCm.pbCoopBypass))) { const bf = bypassField(p); if (!bf && p.round && p.round.boostLock) return toast('使用済みです（神の加護を取ったこのラウンドは協調進出できません）', true); if (!bf) return toast(RCm.launchFree ? `使用済みです（協調${G.coopCost(p, RCm.bypassCoopCost || 2, 'bypass')}があれば協調進出ができます）` : '使用済みです（生命核があれば緊急進出、拡張x1なら協調で協調進出ができます）', true); fields.push(bf); }
+      if (used && (G.RES_SLOTS.includes(id) || (id === 'PB' && RCm.pbCoopBypass))) { const bf = bypassField(p); if (!bf && p.round && p.round.boostLock) return toast('× ' + G.usedMsg(st, p, id, '神の加護を取ったこのラウンドは協調進出できません'), true); if (!bf) return toast('× ' + G.usedMsg(st, p, id, RCm.launchFree ? `協調${G.coopCost(p, RCm.bypassCoopCost || 2, 'bypass')}があれば協調進出で使えます` : '生命核があれば緊急進出、拡張x1なら協調で協調進出ができます'), true); /* O-212：札の名前とだれが使ったか */ fields.push(bf); }
       // T18（O-12）の緊急進出（空き枠・生命核 1 で 3 倍）は占有盤の専用ボタン（onLaunch）から。枠を押したときは聞かない（2026-11-10 ユーザー要望）
       if (!fields.length) return submit({ pid: p.id, type: 'res', slot: id });
       const resA = (r) => ({ pid: p.id, type: 'res', slot: id, coopRes: r.coopRes, useL: r.bypass === 'L', bypassCoop: r.bypass === 'coop', bypassMimic: r.bypass === 'mimic', coopSpend: !!r.coopSpend });
