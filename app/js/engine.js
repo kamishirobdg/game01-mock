@@ -90,21 +90,39 @@
   function boonSetup(st) {
     const B = RS(st).boon; let mk = null, guard = 0;
     while (guard++ < 200) { const a = shuffle(st, BOON_TRACKS); if (a.every((m, i) => m !== BOON_TRACKS[i])) { mk = a; break; } } // b：どのトラックにも自分の印が来ない並び（来たら並べ直す）
+    if (B.starMulti) return boonSetupMulti(st, B, mk);
     const cards = shuffle(st, B.cards).slice(0, B.pick || 5);
     st.shared.boon = { mark: {}, card: {}, took: {} }; BOON_TRACKS.forEach((t, i) => { st.shared.boon.mark[t + '2'] = mk[i]; st.shared.boon.card[t + '4'] = cards[i]; });
     log(st, null, '段の恵み：Lv2＝' + BOON_TRACKS.map(t => `${boonTrackName(t)}に${boonTrackName(st.shared.boon.mark[t + '2'])}の印`).join('・') + '／Lv4＝' + BOON_TRACKS.map(t => `${boonTrackName(t)}に${BOON_CARD[st.shared.boon.card[t + '4']]}`).join('・'));
   }
-  function boonText(st, key) { const B = st.shared && st.shared.boon; if (!B) return null; const t = key.slice(0, -1); if (key.endsWith('2')) { const m = B.mark[key]; return m ? `越境の印（${boonTrackName(m)}）：${boonMarkText(st, m)}` : null; } const c = B.card[key]; return c ? `段の札：${BOON_CARD[c]}` : null; }
+  // T67（O-209・§158 の 11. A）：4 本の Lv2＝5 種の印の並び（自分の印なし）の先頭 4 本ぶん・Lv4＝札 1 枚ずつ／星海の Lv2＝星海用の印 4 種から人数−1 枚・Lv4＝札を人数−1 枚。星海は着いた順に 1 枚選ぶ
+  const BOON_T4 = BOON_TRACKS.slice(0, 4);
+  function boonSetupMulti(st, B, mk) {
+    { let g = 0; while (g++ < 200) { const a = shuffle(st, BOON_TRACKS).slice(0, 4); if (a.every((m, i) => m !== BOON_T4[i])) { mk = a; break; } } } // 5 種の印から 4 本に 1 枚ずつ（自分の印なし・残る 1 枚は使わない＝どれが残るかも無作為）
+    const n = Math.max(0, st.players.length - 1), sm = shuffle(st, B.starMulti).slice(0, n), cards = shuffle(st, B.cards);
+    st.shared.boon = { mark: {}, card: {}, took: {}, multi: { star2: { mark: true, items: sm, got: {} }, star4: { mark: false, items: cards.slice(4, 4 + n), got: {} } } };
+    BOON_T4.forEach((t, i) => { st.shared.boon.mark[t + '2'] = mk[i]; st.shared.boon.card[t + '4'] = cards[i]; });
+    const M = st.shared.boon.multi;
+    log(st, null, '段の恵み：Lv2＝' + BOON_T4.map(t => `${boonTrackName(t)}に${boonTrackName(st.shared.boon.mark[t + '2'])}の印`).join('・') + `・${G.STAR_NAME}に印 ${M.star2.items.map(m => boonTrackName(m)).join('・')}／Lv4＝` + BOON_T4.map(t => `${boonTrackName(t)}に${BOON_CARD[st.shared.boon.card[t + '4']]}`).join('・') + `・${G.STAR_NAME}に ${M.star4.items.map(c => BOON_CARD[c]).join('・')}（${G.STAR_NAME}は着いた順に 1 枚ずつ選ぶ）`);
+  }
+  function boonItemText(st, key, i) { const M = st.shared.boon.multi[key], x = M.items[i]; return M.mark ? `越境の印（${boonTrackName(x)}）：${boonMarkText(st, x)}` : `段の札：${BOON_CARD[x]}`; }
+  function boonMultiLeft(st, key) { const M = st.shared && st.shared.boon && st.shared.boon.multi && st.shared.boon.multi[key]; return M ? M.items.map((x, i) => i).filter(i => M.got[i] === undefined) : []; }
+  function boonMultiTake(st, p, key, i) { const M = st.shared.boon.multi[key]; M.got[i] = p.id; const lv = +key.slice(-1); log(st, p.id, `${p.name}：段の恵み（${G.STAR_NAME} Lv${lv}）＝${boonItemText(st, key, i)}`, 'boon'); boonGive(st, p, M.mark, M.items[i], 'star'); }
+  function boonText(st, key) { const B = st.shared && st.shared.boon; if (!B) return null; if (B.multi && B.multi[key]) { const l = boonMultiLeft(st, key); return l.length ? l.map(i => boonItemText(st, key, i)).join('／') : null; } const t = key.slice(0, -1); if (key.endsWith('2')) { const m = B.mark[key]; return m ? `越境の印（${boonTrackName(m)}）：${boonMarkText(st, m)}` : null; } const c = B.card[key]; return c ? `段の札：${BOON_CARD[c]}` : null; }
   // d：その段に最初に着いた 1 人が取り、すぐ受け取る（段の今の報酬の後）。着き方は問わない（advanceTrack・starStep から呼ぶ）
   function boonHit(st, p, track, lv) {
     const B = st.shared && st.shared.boon; if (!B || !RS(p).boon || (lv !== 2 && lv !== 4)) return; const key = track + lv; if (B.took[key] !== undefined) return;
+    if (B.multi && B.multi[key]) { const M = B.multi[key]; if (Object.values(M.got).includes(p.id)) return; const left = boonMultiLeft(st, key); if (!left.length) return; if (left.length === 1) boonMultiTake(st, p, key, left[0]); else p.pending.push({ type: 'boonPick', key }); return; } // T67（O-209）星海：着いた順に残りから 1 枚（1 枚だけならそのまま取る）
     const what = boonText(st, key); if (!what) return; B.took[key] = p.id; log(st, p.id, `${p.name}：段の恵み（${boonTrackName(track)} Lv${lv}）＝${what}`, 'boon');
-    if (lv === 2) { const m = B.mark[key];
+    boonGive(st, p, lv === 2, lv === 2 ? B.mark[key] : B.card[key], track);
+  }
+  function boonGive(st, p, isMark, x, track) { // 印・札の効果（T66 と同じ処理を T67 の星海でも使う）
+    if (isMark) { const m = x;
       if (m === 'body') p.L += 1; else if (m === 'intel') p.G += sc(p, 3); else if (m === 'social') p.P += sc(p, 6);
       else if (m === 'metab') { p.boonInc = (p.boonInc || 0) + sc(p, 1); if (st.phase === 'play') incomeNow(st, p, 'boon:metab', '越境の印（代謝）'); } /* 代謝 Lv2 と同じ扱い（準備で取ったときは R1 の収入から） */
       else if (m === 'star') addGem(st, p, 'body', (RS(p).star && RS(p).star.gem && RS(p).star.gem[0]) || 2, '越境の印（星海）');
       return; }
-    const c = B.card[key], gt = G.TRACKS.includes(track) ? track : 'body';
+    const c = x, gt = G.TRACKS.includes(track) ? track : 'body';
     if (c === 'L1') p.L += 1; else if (c === 'join2') addShield(st, p, 2, '段の札'); else if (c === 'coop2') gainRes(p, 'coop', 2);
     else if (c === 'trait') p.pending.push({ type: 'rewardTrait', freeMax: RS(p).basicMax, basic: true, src: '段の札' }); /* 知性 Lv3★ の強と同じ（強が残っていれば強） */
     else if (c === 'organ') { if (boonOrganOpts(st, p).length) p.pending.push({ type: 'boonOrgan' }); else log(st, p.id, `${p.name}：段の札（器官を無料で形成）＝形成できる器官がない`); }
@@ -1293,11 +1311,14 @@
   function starFirstGem(st, lv) { const F = starFirstDef(st, lv); return starGem(st, lv) + (F && F.add !== undefined ? F.add : 1); } // T29（O-30 ②）：先駆の痕跡（add＝上乗せ・既定 +1）
   function starIsFirst(st, lv) { return !!starFirstDef(st, lv) && st.shared.starFirst[lv] === undefined; }
   function prosRoom(p) { const c2 = RS(p).coef2; return c2 ? (c2.breedMax || 4) - (p.breedUps || 0) : 0; } // 繁栄度をあと何上げられるか（上限 ×7）
-  function starProsOk(st, p, lv) { const F = starFirstDef(st, lv); return !!F && F.pros !== undefined && starIsFirst(st, lv) && prosRoom(p) > 0; }
+  function starFollowOk(st, lv) { const fp = (RS(st).star || {}).followPros; return fp !== undefined && starGem(st, lv) - fp >= 0; } // T67（O-209・§158 の 11. B）：先駆でなくても、その段の痕跡のうち followPros を繁栄度+1 に替えられる
+  function starProsOk(st, p, lv) { const F = starFirstDef(st, lv); return !!F && F.pros !== undefined && (starIsFirst(st, lv) || starFollowOk(st, lv)) && prosRoom(p) > 0; }
+  function starProsN(st, lv) { return starIsFirst(st, lv) ? starFirstDef(st, lv).pros : starGem(st, lv) - RS(st).star.followPros; } // 繁栄度を選んだときの痕跡（先駆／追随）
+  function starGemN(st, lv) { return starIsFirst(st, lv) ? starFirstGem(st, lv) : starGem(st, lv); } // 選ばないときの痕跡
   function starPlan(st, p, from, n) { const out = []; for (let lv = from + 1; lv <= from + n; lv++) { if (lv > STAR_MAX) return null; out.push({ lv, c: starCost(st, lv, p) }); } return out; } // n 段ぶんの各段の額
   function starCheckPros(st, p, lvs, pros) { // 繁栄度を選ぶ段の検証（先駆の段で・上限に余地があるとき）
     const ps = (pros || []).map(Number); let room = prosRoom(p);
-    ps.forEach(lv => { if (!lvs.includes(lv)) throw new Error(`${G.STAR_NAME}：${starLvText(st, lv)}には着きません`); const F = starFirstDef(st, lv); if (!F || F.pros === undefined || !starIsFirst(st, lv)) throw new Error(`${G.STAR_NAME}：${starLvText(st, lv)}の先駆ではないので繁栄度は選べません`); if (room <= 0) throw new Error('繁栄度は上限です'); room -= 1; });
+    ps.forEach(lv => { if (!lvs.includes(lv)) throw new Error(`${G.STAR_NAME}：${starLvText(st, lv)}には着きません`); const F = starFirstDef(st, lv); if (!F || F.pros === undefined || !(starIsFirst(st, lv) || starFollowOk(st, lv))) throw new Error(`${G.STAR_NAME}：${starLvText(st, lv)}の先駆ではないので繁栄度は選べません`); if (room <= 0) throw new Error('繁栄度は上限です'); room -= 1; });
     return ps;
   }
   function starPay(p, c, eDisc) { // c＝1 段の額。eDisc＝E の部分から引く額（跳躍）。足りなければ例外
@@ -1315,8 +1336,9 @@
       log(st, p.id, `${p.name}：${G.STAR_NAME} ${LT}（${why}）`); apexBless(st, p, `${G.STAR_NAME} ${LT}`); oracleHit(st, p, 'OST'); return; }
     let n = starGem(st, lv); let first = false, tookPros = false;
     if (!(opt && opt.noFirst) && starIsFirst(st, lv)) { /* T27 の星渡は noFirst を付けない（先駆になる） */ first = true; const F = starFirstDef(st, lv); if (pros.includes(lv) && F.pros !== undefined && prosRoom(p) > 0) { n = F.pros; tookPros = true; } else n = starFirstGem(st, lv); st.shared.starFirst[lv] = p.id; }
+    else if (pros.includes(lv) && starFollowOk(st, lv) && (starFirstDef(st, lv) || {}).pros !== undefined && prosRoom(p) > 0) { n = starGem(st, lv) - RS(st).star.followPros; tookPros = true; } // T67（O-209）追随：痕跡 followPros を繁栄度+1 に
     if (n) addGem(st, p, 'body', n, `${G.STAR_NAME} ${LT}${first ? '・先駆' : ''}`); p.starGem = (p.starGem || 0) + n; // starGem：bot の評価用
-    if (tookPros) { p.breedUps = (p.breedUps || 0) + 1; p.upgrades += 1; p.starPros = (p.starPros || 0) + 1; log(st, p.id, `${p.name}：${G.STAR_NAME} ${LT}・先駆 → 繁栄度 ×${coefB(p)}`); sporeHit(p, `${G.STAR_NAME}の先駆`); if (RS(p).obrStar) oracleHit(st, p, 'OBR'); } // O-194（T65〜）：神託：繁殖も胞子と同じく星海の先駆の繁栄度を数える
+    if (tookPros) { p.breedUps = (p.breedUps || 0) + 1; p.upgrades += 1; p.starPros = (p.starPros || 0) + 1; log(st, p.id, `${p.name}：${G.STAR_NAME} ${LT}・${first ? '先駆' : '追随'} → 繁栄度 ×${coefB(p)}`); sporeHit(p, `${G.STAR_NAME}の${first ? '先駆' : '追随'}`); if (RS(p).obrStar) oracleHit(st, p, 'OBR'); } // O-194（T65〜）：神託：繁殖も胞子と同じく星海の先駆の繁栄度を数える
     log(st, p.id, `${p.name}：${G.STAR_NAME} ${LT}（${why}）`);
     if (RS(p).star.lv1) lvHit(st, p, lv + 1, G.STAR_NAME); oracleHit(st, p, 'OST'); // T51（O-99）：多能・開花（内部の段＋1＝表示の Lv）・神託
     boonHit(st, p, 'star', RS(p).star.lv1 ? lv + 1 : lv); // O-190 段の恵み（表示の Lv）
@@ -1579,6 +1601,7 @@
     if (pd.type === 'rewardTrait') { p.pending.shift(); if (a.skip) { if (!pd.freeMax) p.nextTraitFree = false; log(st, p.id, `${p.name}：報酬の形質獲得を見送り`); return false; } // 2026-11-10 v3.89（ユーザー指示）：知性 Lv3★ の「弱なら無料・強は差額」は見送ると消える（次の形質へ持ち越さない＝管理が大変） if (pd.freeMax) { const tw = (RS(p).traitCosts || {})[a.trait] || G.TRAITS[a.trait].cost; if ((pd.weakOnly ? tw[1] : tw[0]) > pd.freeMax) throw new Error(pd.weakOnly ? `転写腺で無料にできるのは弱の値段が G${pd.freeMax} 以下の形質だけです` : `転写核で無料にできるのは G${pd.freeMax} 以下の形質だけです`); } // T13 転写核／T14 転写腺（weakOnly＝弱で受け取る）
       if (pd.basic) { if (!a.trait || !G.TRAITS[a.trait]) throw new Error('形質を選んでください'); if (!isBasic(st, a.trait)) throw new Error(`${pd.src || '報酬'}で無料にできるのは基本形質（強の値段が G${RS(p).basicMax} 以下）だけです`); log(st, p.id, `${p.name}：${pd.src || '報酬'}で基本形質 ${a.trait} ${G.TRAITS[a.trait].name} を${pd.weakOnly ? '弱で' : ''}無料`); ACTIONS.trait(st, p, { trait: a.trait, useL: a.useL, res: a.res, track: a.track, viaReward: 'free', weak: pd.weakOnly ? 'force' : false, jsPay: a.jsPay, jsPros: a.jsPros, molt: a.molt }); return false; } /* T55（O-147）：基本形質の無料口（エンジンでも確かめる・転写核と知性 Lv3★ は強が残っていれば強） */ if (pd.weakOnly) log(st, p.id, `${p.name}：転写腺で ${a.trait} ${G.TRAITS[a.trait].name} を弱で無料`); ACTIONS.trait(st, p, { trait: a.trait, useL: a.useL, res: a.res, track: a.track, viaReward: pd.freeMax ? 'free' : pd.disc, weak: pd.weakOnly ? 'force' : a.weak }); return false; } // 'force'＝traitChoice が無い数値セットでも弱で受け取る // 2026-11-07：T10 の「弱なら無料」を選べるように weak を渡す
     if (pd.type === 'bonusAction') { if (!a.skip) throw new Error('追加アクションは対象アクションを直接実行してください'); p.pending.shift(); log(st, p.id, `${p.name}：追加アクションを見送り`); return false; }
+    if (pd.type === 'boonPick') { const i = +a.pick; if (a.skip || !boonMultiLeft(st, pd.key).includes(i)) { if (!boonMultiLeft(st, pd.key).length) { p.pending.shift(); log(st, p.id, `${p.name}：段の恵み（${G.STAR_NAME}）＝残りがない`); return false; } throw new Error('残っている印・札から 1 枚選んでください'); } p.pending.shift(); boonMultiTake(st, p, pd.key, i); return false; } // T67（O-209）星海の恵み：残りから 1 枚（手番なし）
     if (pd.type === 'boonOrgan') { p.pending.shift(); if (a.skip) { log(st, p.id, `${p.name}：段の札の器官の形成を見送り`); return false; } if (!boonOrganOpts(st, p).includes(a.organ)) throw new Error('場の器官のうち、今形成できるもの（系統内は形態の順）を選んでください'); doOrgan(st, p, { organ: a.organ, li2Res: a.li2Res, liRes: a.liRes, li3Res: a.li3Res, regimeRes: a.regimeRes }, 'boon'); return false; } // O-190 段の札：器官 1 枚を無料で形成（手番なし・形成時の効果あり）
     if (pd.type === 'specialOrgan') { const id = a.organ; if (!(st.shared.special || []).includes(id)) throw new Error('場に残っている特殊器官を選んでください'); p.pending.shift(); st.shared.special.splice(st.shared.special.indexOf(id), 1); p.organs.push({ id, strong: true, special: true }); log(st, p.id, `${p.name}：代謝 Lv4 で特殊器官 ${G.ORGANS[id].name}（${G.spText(RS(p), id)}）を取得`); incomeNow(st, p, 'org:' + id, G.ORGANS[id].name); return false; } // T15
     if (pd.type === 'starJump') { p.pending.shift(); starJumpDo(st, p, pd.strong, a.skip ? 'skip' : a.res, a.pros); return false; } // T27（O-27）
@@ -1935,6 +1958,6 @@
   function summaryRow(st, p) { return { round: st.round, name: p.name, E: p.E, G: p.G, P: p.P, L: p.L, lv: G.TRACKS.map(t => p.lv[t]).join('/'), gems: realGems(p), vg: virtualGems(st, p), coef: RS(st).coef2 ? `${coefB(p)}/${coefC(p)}` : coef(p), traits: p.traits.length, organs: p.organs.length, coop: p.coop, score: score(st, p).total }; }
 
   G.metaCompat = (m) => (m && m.preAll === undefined ? Object.assign({}, m, { preAll: 0 }) : m); // 2026-11-30：画面で作る卓の meta には preAll: 1 が入る。無い保存（前の版）は前の決まり（収入時の選択は本人の手番の頭）で再生する。テスト・計測のスクリプトは meta に無くても新しい決まり
-  Object.assign(G, { boonText, boonOrganOpts, BOON_CARD, BOON_TRACKS, boonTrackName }); // O-190 段の恵み
+  Object.assign(G, { boonText, boonOrganOpts, BOON_CARD, BOON_TRACKS, boonTrackName, boonItemText, boonMultiLeft, starProsN, starGemN, starFollowOk }); // O-190 段の恵み
   Object.assign(G, { isBasic, organCountX, startRound, mimicCostE: (p) => !p || !p.mimic || p.mimic === 'free' ? 0 : sc(p, parseInt(String(p.mimic).slice(1), 10) || 3), coopCost, oracleCard, nnLins, nySteps, ngCost, dvPerm, can3, multiTop, multiPlan, altarHalfCost, toLinCost, breedHalfCost, breedTribCost, breedTribJp, breedTribMax, breedTribP, noLateTxt, starOn, starLvText, starTop, starJumpLv, starJumpCost, starJumpOpts, starCardName, starCost, starCostText, starGem, starFirstDef, starFirstGem, starIsFirst, starProsOk, starPlan, prosRoom, breedLeft, lateFee, STAR_MAX, trialKey, trialCost, trialGem, trialDone, trialCount, altarCount, altarCost, altarNextVg, altarAdj, ALTAR_KEYS, ALTAR_JP, advanceTrack, gateCount, traitCountC, traitCountI, intelCnt6, slotAmt, incomeNow, lineageCount, cxDisc, restoreE, ampE, lineageDone, altFuelP, traitText, stepCostDouble, stepCostTriple, tribVg, tribReal, tribOutText, nrTwoLeft, breedMaxN, tribLimitText, ampOk, ampTargetText, tribOpenRound: (st) => (RS(st).tribute || {}).openRound || 6, tribSlots, sc, txt, coefB, coefC, mimicOptions, gSlotCost, traitPool, traitPoolView, traitSortView, baseTraitCost, armTraitOptions, speciesInfo, handSize, slotText, slotTip, previewGain, gainText, trackRewardText, gateLabel, gateShort, gateNote, applyEntry, rebuild, tryApply, trialBase, tryFrom, surelyIllegal, flSwapMax, reachedMilestones, newGame, chooseSpecies, chooseStartTrait, draftCards, finishSetup, apply, undo, undoRound, score, realGems, coef, virtualGems, stepCost, lv6CostText, lv6Preview, lv6PayDef, organCost, traitCost, massCost, breedCost, gemsetPrice, pbCost, pbGain, pbBase, pbAdd, mmMax, mmGainOf, flippable, mutOpts, massRet, mmForm, retForm, scanCandidates, income, availability, slotUsedBy, bypassable, coopBypassable, gateReq, autoLv, summaryRow, comboNames, organ, trait, lineageCount, cur, P, clone });
 })((typeof window !== 'undefined' ? window : globalThis).G1 = (typeof window !== 'undefined' ? window : globalThis).G1 || {});

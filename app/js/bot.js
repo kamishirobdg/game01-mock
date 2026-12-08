@@ -33,6 +33,7 @@
         if (pd.type === 'starJump' || pd.type === 'prJump') { const lv = G.starJumpLv(st, p); G.starJumpOpts(st, p).forEach(o => { opts.push(R({ res: o.res })); if (lv && G.starProsOk(st, p, lv)) opts.push(R({ res: o.res, pros: [lv] })); }); }
         else [1, 2].forEach(n => { if (s0 + n > G.STAR_MAX || (n > 1 && (RSo(st).star || {}).top && s0 + n >= G.STAR_MAX && !G.multiTop(p)) || (n === 2 && !RSo(st).doubleStep)) return; const lvs = []; for (let l = s0 + 1; l <= s0 + n; l++) lvs.push(l); opts.push(R({ steps: n })); const pr = starPros(st, p, lvs); if (pr) opts.push(R({ steps: n, pros: pr })); });
         opts.push(R({ skip: true })); let best = null, bv = -Infinity; opts.forEach(a => { try { const s2 = G.tryApply(st, a); const v = evaluate(s2, s2.players[pid], W); if (v > bv) { bv = v; best = a; } } catch (e) {} }); return best || opts[opts.length - 1]; }
+      case 'boonPick': { const opts = G.boonMultiLeft(st, pd.key).map(i => R({ pick: i })); let best = opts[0], bv = -Infinity; opts.forEach(a => { try { const s2 = G.tryApply(st, a); const v = evaluate(s2, s2.players[pid], scaledW(st)); if (v > bv) { bv = v; best = a; } } catch (e) {} }); return best || R({ skip: true }); } // O-209（T67）星海の恵み：残りの印・札を試して評価が最も高いもの
       case 'boonOrgan': { const opts = G.boonOrganOpts(st, p).map(o => R({ organ: o, li2Res: 'E', liRes: 'E', li3Res: 'E', regimeRes: 'E' })).concat([R({ skip: true })]); let best = opts[opts.length - 1], bv = -Infinity; opts.forEach(a => { try { const s2 = G.tryApply(st, a); const v = evaluate(s2, s2.players[pid], scaledW(st)); if (v > bv) { bv = v; best = a; } } catch (e) {} }); return best; } // O-190 段の札：無料で形成できる器官を試して評価が最も高いもの
       case 'specialOrgan': case 'fkBreed': { // T15：特殊器官の選択・孵化核の繁殖（手番なし）＝候補を試して評価が最も高いもの
         const opts = pd.type === 'specialOrgan' ? (st.shared.special || []).map(o => R({ organ: o })) : [R({ nP: 1, nL: 1 }), R({ nP: 1, nL: 0 }), R({ nP: 0, nL: 1 }), R({ skip: true })];
@@ -265,7 +266,7 @@
   }
   function starPros(st, p, lvs) { // T25（O-23）：先駆の段で繁栄度を選ぶか（その段を除いた終了時の痕跡の見込み ＞ 5 × 今の繁栄度・5 段目は痕跡 1 が残るので +1）
     const RN = RSo(st).rounds || G.ROUNDS; const real = G.realGems(p); const proj = real * RN / Math.max(1, st.round); let room = G.prosRoom(p); const out = [];
-    lvs.forEach(lv => { if (room <= 0 || !G.starProsOk(st, p, lv)) return; const keep = (G.starFirstDef(st, lv).pros || 0); if (proj + keep > 5 * (G.coefB(p) + (out.length))) { out.push(lv); room -= 1; } });
+    lvs.forEach(lv => { if (room <= 0 || !G.starProsOk(st, p, lv)) return; if (G.starFollowOk && G.starFollowOk(st, lv) && st.shared.starFirst[lv] !== undefined) { out.push(lv); room -= 1; return; } /* T67（O-209）追随：×7 に届いていなければ替える（設計の目安） */ const keep = (G.starFirstDef(st, lv).pros || 0); if (proj + keep > 5 * (G.coefB(p) + (out.length))) { out.push(lv); room -= 1; } });
     return out.length ? out : undefined;
   }
   // O-113：AI が試す候補＝全部の候補から「必ず例外になる手」を複製の前にはじいたもの（選ぶ手と得点は変わらない）。G.Bot.candidates は全部の候補のまま
