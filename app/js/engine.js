@@ -346,6 +346,7 @@
   function nvWeight(p, id) { const W = RS(p).nvW; return W ? W[G.ORGANS[id].tier - 1] : (RS(p).nvTrait === 2 ? 2 : 1); } // O-14 nvW（計測用 T19d）＝段ごとの枚数
   function jiExtra(p) { const J = RS(p).jiCount; if (!J) return 0; const t = p.traits.find(x => x.id === 'JI'); return t ? J[t.strong ? 0 : 1] - 1 : 0; } // T29（O-30 ⑤）：知的跳躍は形質 4／3 枚として数える（自身の 1 枚を含む＝上乗せは 3／2）
   function traitCountC(p) { return p.traits.length + jiExtra(p) + (RS(p).nvTrait ? p.organs.filter(o => G.ORGANS[o.id].lin === 'Nv').reduce((a, o) => a + nvWeight(p, o.id), 0) : 0); } // T19（O-13 #5）：nvTrait 2＝神経は各段 形質 2 枚ぶん
+  function traitCountWhy(p) { const w = []; const ji = p.traits.find(x => x.id === 'JI'); if (ji && jiExtra(p)) w.push(`知的跳躍（${ji.strong ? '強' : '弱'}）`); if (RS(p).nvTrait) p.organs.filter(o => G.ORGANS[o.id].lin === 'Nv').forEach(o => w.push(G.ORGANS[o.id].name)); return w.length ? w.join('・') + 'を含む' : ''; } // O-221：枚数が形質カードの数と違うとき、効いている札の名前を添える（以前は理由を問わず「神経を含む」）
   function traitCountI(p) { return RS(p).nvTrait === 2 ? traitCountC(p) : p.traits.length; } // 知性 Lv4 の祝福・Lv6 の神の裁定に数える枚数（T19 は神経を含む＝数え方を統一。T18 以前は形質カードだけ）
   function intelCnt6(st, p) { const n = traitCountI(p); return RS(st).lv6IntelFull ? n : Math.max(0, n - 3 * (p.intel4VgN || 0)); } // 知性の神の裁定に数える枚数（T19 #9：Lv4 のぶんを引かない） // T15 神経：知性のゲート・形質 3／6 枚目の成熟度に数える枚数（他の「形質の枚数」には数えない）
 
@@ -678,7 +679,7 @@
       } else if (RS(p).intelRewards === 'trait') { // T10（第58〜59部）：Lv3★ 強＝次の形質1枚を弱なら無料（強は差額）／弱＝次の形質 -9G、Lv4＝形質3枚ごとに祝福+1（即時・Lv6 換算と重ねない）、Lv5★＝T7 と同じ
         if (lv === 3) { if (strong) { if (!RS(p).intel3Basic) p.nextTraitFree = true; } else if (!temp) { if (IF) flipStart(st, p, 1, sc(p, 3), '3w'); else if (IK) p.G += IK.g3w; else p.nextTraitDisc = (p.nextTraitDisc || 0) + sc(p, 3); } }
         if (lv === 4 && !temp && (RS(p).intel4Mut || RS(p).intel4Re)) { if (RS(p).intel4Mut) { const mo = mutOpts(st, p); if (mo.give.length && mo.take.length) p.pending.push({ type: 'mutate', mode: RS(p).intel4Mut }); else log(st, p.id, `${p.name}：知性 Lv4 の変異で返せる・受け取れる形質が無い`); } if (RS(p).intel4Re) intel4Re(st, p); } // O-38 計測のみ：知性 Lv4 の替え（変異／再発動）
-        if (lv === 4 && !temp && !RS(p).intel4NoVg) { p.intel4Vg = true; const ni = traitCountI(p); const k = Math.floor(ni / 3) - (p.intel4VgN || 0); if (k > 0) { p.gemsets += k; p.intel4VgN = (p.intel4VgN || 0) + k; log(st, p.id, `${p.name}：祝福+${k}（知性 Lv4：形質${ni}枚${ni !== p.traits.length ? 'ぶん・神経を含む' : ''}）→ 祝福 ${p.gemsets}`); } } // T19 #5：traitCountI＝神経 2 枚ぶんを含む（T18 以前は形質カードだけ）
+        if (lv === 4 && !temp && !RS(p).intel4NoVg) { p.intel4Vg = true; const ni = traitCountI(p); const k = Math.floor(ni / 3) - (p.intel4VgN || 0); if (k > 0) { p.gemsets += k; p.intel4VgN = (p.intel4VgN || 0) + k; log(st, p.id, `${p.name}：祝福+${k}（知性 Lv4：形質${ni}枚${ni !== p.traits.length ? 'ぶん・' + traitCountWhy(p) : ''}）→ 祝福 ${p.gemsets}`); } } // T19 #5：traitCountI＝神経 2 枚ぶんを含む（T18 以前は形質カードだけ）
         if (lv === 5) { if (strong) { p.alwaysStrong = true; if (IK) p.G += IK.g5s; if (IF) flipStart(st, p, RS(p).flip5sMax || 99, RS(p).flip5sG || 0, '5s'); /* T31（O-44）：flip5sMax＝Lv5★ 強の裏返しの上限 */ } else if (IF) flipStart(st, p, 2, sc(p, 3), '5w'); else p.G += IK ? IK.g5w : sc(p, 6); }
       } else {
       if (lv === 4) { if (RS(p).intel4 === 'traitDisc') { if (!temp) p.traitDisc += sc(p, 1); } else p.pending.push({ type: 'bonusAction' }); }
@@ -782,6 +783,7 @@
     if (tid === 'NE') p.altFuel = strong ? [1, 1] : [5, 3]; // 第42部 N5（2026-10-30 ユーザー採用：強 E1＝P1／弱 E3＝P5。[P, E] の比）
     if (tid === 'NS') p.symbiosis = strong ? 'free' : 'disc'; // 第42部 N8
     if (tid === 'NP') p.spore = strong ? 3 : 2; // 第42部 N9
+    if (RS(p).traitCatchUp && (tid === 'NP' || tid === 'NQ' || tid === 'NT')) traitCatchUp(st, p, tid, strong); // O-220（T68）：取る前に着いた分をその場で受け取る
     if (!opt.deferFx) instantFx(st, p, tid, strong, opt); // O-160（T60）：取得時の効果（共鳴・脱皮・星渡）は instantFx に。九腕の初期形質は deferFx で持つだけにし、R1 の収入のときに解く
     if (tid === 'NV' && RS(p).nvBless) { const B = RS(p).nvBless, i = strong ? 0 : 1, n0 = gateCount(p, 'metab'), k = Math.min(B.cap[i], Math.floor(n0 / B.per[i])); if (k) { p.gemsets += k; p.nvGot = (p.nvGot || 0) + k; } log(st, p.id, `${p.name}：標本（器官 ${n0} 枚）で 祝福+${k}${k ? ' → 祝福 ' + p.gemsets : ''}`); } /* T49（O-91）標本：器官の数え方は代謝の臨界（gateCount）と同じ */ if (tid === 'NZ' && RS(p).nzGem) addGem(st, p, 'body', RS(p).nzGem[strong ? 0 : 1], '化石'); // T44（O-79）化石：淘汰(身体) と同じ置き場
     const jmax = RS(p).jumpMaxLv || 99; // 試作 jumpMaxLv：跳躍で上がれる上限（Lv6 は飛び越えない）
@@ -794,6 +796,12 @@
     }
     const n = traitCountC(p); if (!opt.swap) { const n0 = n - (tid === 'JI' ? 1 + jiExtra(p) : 1); (RS(p).traitCoef || [4, 8]).filter(t => t > n0 && t <= n).forEach(t => addUpgrade(st, p, `形質${t}枚目`)); } // T29（O-30 ⑤）：知的跳躍は 3／6 枚目を飛び越えることがある（他の形質は 1 枚＝従来の一致と同じ）
     if (p.intel4Vg && !opt.swap) { const k = Math.floor(n / 3) - (p.intel4VgN || 0); if (k > 0) { p.gemsets += k; p.intel4VgN = (p.intel4VgN || 0) + k; log(st, p.id, `${p.name}：祝福+${k}（知性 Lv4：形質${n}枚目）→ 祝福 ${p.gemsets}`); } } // T10 知性 Lv4。2026-11-10 v3.94 O-11：形質の取得で Lv4 に上がった（跳躍）とき、到達時の一括（枚数÷3）とこの「3 の倍数枚目 +1」が同じ枚数で二重に入っていた → 受け取り済みの回数（intel4VgN）との差だけ渡す
+  }
+  function traitCatchUp(st, p, tid, strong) { // O-220（T68・§159）：胞子・開花・極致は、取ったときにすでに着いている分をその場で受け取る（その後は今と同じく着くたび。神託の「〜するたび」には当たらない）
+    const R = RS(p), S = R.star, sLv = (p.star | 0) + (S && S.lv1 ? 1 : 0); // 星海の表示の Lv（lv1＝内部の段＋1）
+    if (tid === 'NP') { const k = nySteps(p); for (let i = 0; i < k; i++) sporeHit(p, '取る前に上げた段'); if (k) log(st, p.id, `${p.name}：胞子（${strong ? '強' : '弱'}）＝取る前に上げた繁栄度 ${k} 段ぶんを受け取る`); return; }
+    if (tid === 'NQ' && R.nq5) { const k = G.TRACKS.filter(t => p.lv[t] >= 5).length + (S && sLv >= 5 ? 1 : 0); for (let i = 0; i < k; i++) { p.nqN = (p.nqN || 0) + 1; if (strong) addGem(st, p, 'body', R.nq5.gem, '開花（取る前に着いた Lv5★）'); else p.pending.push({ type: 'cvIncome', n: R.nq5.any, src: '開花（取る前に着いた Lv5★）' }); } if (k) log(st, p.id, `${p.name}：開花（${strong ? '強' : '弱'}）＝取る前に着いた Lv5★ ${k} つぶんを受け取る`); return; }
+    if (tid === 'NT' && R.ntBless) { const k = G.TRACKS.filter(t => p.lv[t] >= 6).length + (S && starTop(st, p.star | 0) ? 1 : 0); if (k) { const b = R.ntBless[strong ? 0 : 1] * k; p.gemsets += b; p.ntGot = (p.ntGot || 0) + b; log(st, p.id, `${p.name}：極致（${strong ? '強' : '弱'}）＝取る前に着いた Lv6 ${k} つぶん 祝福+${b} → 祝福 ${p.gemsets}`); } }
   }
   function instantFx(st, p, tid, strong, opt) { // 取得時の効果のうち、選択や払いがあるもの（共鳴・脱皮・星渡）
       if (tid === 'NK') { addShield(st, p, 1, '共鳴'); if (strong && RS(p).nkCoop) gainRes(p, 'coop', RS(p).nkCoop); } // T44（O-79）共鳴：合流進出 1 回（社会 Lv3★ と同じ）＋強は協調+2
@@ -984,7 +992,7 @@
       if (o === 'Pr3' && R5.propel && R5.propel.pr3Jump && starOn(st)) p.pending.push({ type: 'prJump' }); // T42（O-76）：遊泳核＝星渡と同じ払い方で 1 段（払えなければ解決のときに何も起きない）
       else if (o === 'Pr3' && R5.propel && starOn(st) && (p.star | 0) < STAR_MAX) p.pending.push({ type: 'prStar' }); // T27（O-27）：遊泳核＝手番なしで星海の進化 1 回
       if (G.ORGANS[o].lin === 'Nv' && R5.nvTrait) { const n = traitCountC(p); if (R5.nvTrait === 2) { const n0 = n - nvWeight(p, o); (R5.traitCoef || [4, 8]).filter(t => t > n0 && t <= n).forEach(t => addUpgrade(st, p, `形質${t}枚目（神経を含む）`)); // T19（O-13 #5）：神経は 2 枚ぶん＝3／6 枚目を飛び越える場合も数える
-          if (p.intel4Vg) { const k = Math.floor(traitCountI(p) / 3) - (p.intel4VgN || 0); if (k > 0) { p.gemsets += k; p.intel4VgN = (p.intel4VgN || 0) + k; log(st, p.id, `${p.name}：祝福+${k}（知性 Lv4：形質${traitCountI(p)}枚ぶん・神経を含む）→ 祝福 ${p.gemsets}`); } } }
+          if (p.intel4Vg) { const k = Math.floor(traitCountI(p) / 3) - (p.intel4VgN || 0); if (k > 0) { p.gemsets += k; p.intel4VgN = (p.intel4VgN || 0) + k; log(st, p.id, `${p.name}：祝福+${k}（知性 Lv4：形質${traitCountI(p)}枚ぶん・${traitCountWhy(p)}）→ 祝福 ${p.gemsets}`); } } }
         else if ((R5.traitCoef || [4, 8]).includes(n)) addUpgrade(st, p, `形質${n}枚目（神経を含む）`); }
       if (R5.incNow && !R5.noIncNowOrg) incomeNow(st, p, G.ORGANS[o].lin === 'Fk' ? 'org:Fk' : 'org:' + o, G.ORGANS[o].name); /* O-14 noIncNowOrg（計測用 T19b 以降）：器官の形成時の即時はなし */ // T19（O-13 #3）：形成したその場で、その器官自身の収入 1 回ぶん
       if (o === 'Nv2' && R5.nv2Vg) { p.gemsets += R5.nv2Vg; log(st, p.id, `${p.name}：神経網で 祝福+${R5.nv2Vg} → 祝福 ${p.gemsets}`); } /* T55（O-147） */
