@@ -294,16 +294,21 @@
   const pickArgs = (r) => { const [t, ver] = r.pick.split(':'); return { trait: t, weak: !!G.RULESETS[st.rules || 'v1'].traitChoice && ver === 'W' }; };
 
   // ---------- 画面：入口 ----------
+  // 2026-12-11 ユーザー指摘：画面を描き直すたびに、盤の横スクロール（.bdscroll）やログの位置が左上に戻っていた → 描き直しの前後でスクロール位置を保つ
+  function scrollKey(e, root) { const k = []; for (let x = e; x && x !== root; x = x.parentElement) { const p = x.parentElement; const i = p ? [].indexOf.call(p.children, x) : 0; k.push(x.tagName + '.' + (x.className && x.className.baseVal === undefined ? String(x.className).trim().split(/\s+/).sort().join('.') : '') + ':' + i); } return k.join('<'); }
+  function saveScroll(root) { const out = []; root.querySelectorAll('*').forEach(e => { if (e.scrollLeft || e.scrollTop) out.push({ k: scrollKey(e, root), cls: String(e.className || ''), l: e.scrollLeft, t: e.scrollTop }); }); return { x: window.scrollX, y: window.scrollY, els: out }; }
+  function restoreScroll(root, sv) { if (!sv) return; if (sv.els.length) { const m = new Map(); root.querySelectorAll('*').forEach(x => { if (x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight) m.set(scrollKey(x, root), x); }); sv.els.forEach(o => { let e = m.get(o.k); if (!e && o.cls) { const c = root.getElementsByClassName(o.cls.trim().split(/\s+/)[0]); if (c.length === 1) e = c[0]; } if (e) { e.scrollLeft = o.l; e.scrollTop = o.t; } }); } if (window.scrollX !== sv.x || window.scrollY !== sv.y) window.scrollTo(sv.x, sv.y); }
   function render() {
     hideOTip(); // O-103
+    const root = $('#app'); const sv = saveScroll(root);
     renderHeader();
-    const root = $('#app'); root.innerHTML = '';
+    root.innerHTML = '';
     setTimeout(scheduleBot, 0);
     if (!game) { root.appendChild(renderEntry()); return; }
     if (!st) { root.appendChild(h('div', { class: 'setup' }, '読み込み中…')); return; }
     if (st.phase === 'setup') { root.appendChild(renderSetup()); return; }
-    if (st.phase === 'end') { root.appendChild(renderResult()); root.appendChild(renderLog()); return; }
-    renderPlay(root);
+    if (st.phase === 'end') { root.appendChild(renderResult()); root.appendChild(renderLog()); restoreScroll(root, sv); return; }
+    renderPlay(root); restoreScroll(root, sv);
   }
 
   function renderEntry() {
