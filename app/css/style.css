@@ -403,3 +403,13 @@ button.hint.on { box-shadow: inset 0 0 0 2px #1a7f37; font-weight:700; } .hintpt
 html[data-board] #app .panel .slot > .hintpt { color:#8dffb5; text-shadow:0 0 3px #000, 0 0 2px #000; font-size:12px; line-height:1; margin:0; } /* O-122：盤の地は暗いので明るい緑 */
 [data-theme="dark"] .hintpt, [data-theme="dark"] .modal-box .dlghint, [data-theme="dark"] .log .l .lgain { color:#5fd38a; } [data-theme="dark"] button.hint.on { box-shadow: inset 0 0 0 2px #5fd38a; }
 .tcard .hd .cost .tbasic { display:inline-flex; align-items:center; margin-left:6px; flex:none; } .tcard .hd .cost .tbasic svg.ic { display:inline; width:16px; height:16px; color:currentColor; } /* O-147：基本形質の印（値段の後ろ・16px・字の色＝O-146 の解釈③） */
+/* 2026-12-12 ユーザー指摘：携帯のダイアログの中の資源の行と「盤を見る」（ui.js の dlgStatus）。ヘッダが隠れない広い画面では出さない */
+.dlgstat, .dlgback { display:none; }
+@media (max-width:900px), (max-height:600px) {
+  .dlgstat { display:flex; gap:8px; align-items:center; position:sticky; top:-16px; z-index:2; margin:-16px -20px 8px; padding:8px 20px; background:var(--panel, #fff); border-bottom:1px solid rgba(127,127,127,.35); }
+  .dlgstat .dlgres { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; } .dlgstat .hresp { display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; }
+  .dlgstat .hrb { display:inline-flex; align-items:center; gap:2px; white-space:nowrap; font-size:12px; } .dlgstat .hrb b { font-size:15px; } .dlgstat .hrb small { font-size:10px; color:var(--mute); } .dlgstat .hrb svg.ic { width:15px; height:15px; }
+  .dlgstat .dlgpeek { flex:none; }
+  #modal.open.peek { inset:auto 0 0 0; padding:10px; background:none; pointer-events:none; } #modal.peek .modal-box { display:none; } #modal.peek .dlgback { display:block; pointer-events:auto; padding:10px 28px; font-size:15px; box-shadow:0 2px 14px rgba(0,0,0,.5); }
+}
+@media (max-width:600px) { .dlgstat { top:-12px; margin:-12px -14px 8px; padding:8px 14px; } }

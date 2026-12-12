@@ -346,7 +346,7 @@
   function nvWeight(p, id) { const W = RS(p).nvW; return W ? W[G.ORGANS[id].tier - 1] : (RS(p).nvTrait === 2 ? 2 : 1); } // O-14 nvW（計測用 T19d）＝段ごとの枚数
   function jiExtra(p) { const J = RS(p).jiCount; if (!J) return 0; const t = p.traits.find(x => x.id === 'JI'); return t ? J[t.strong ? 0 : 1] - 1 : 0; } // T29（O-30 ⑤）：知的跳躍は形質 4／3 枚として数える（自身の 1 枚を含む＝上乗せは 3／2）
   function traitCountC(p) { return p.traits.length + jiExtra(p) + (RS(p).nvTrait ? p.organs.filter(o => G.ORGANS[o.id].lin === 'Nv').reduce((a, o) => a + nvWeight(p, o.id), 0) : 0); } // T19（O-13 #5）：nvTrait 2＝神経は各段 形質 2 枚ぶん
-  function traitCountWhy(p) { const w = []; const ji = p.traits.find(x => x.id === 'JI'); if (ji && jiExtra(p)) w.push(`知的跳躍（${ji.strong ? '強' : '弱'}）`); if (RS(p).nvTrait) p.organs.filter(o => G.ORGANS[o.id].lin === 'Nv').forEach(o => w.push(G.ORGANS[o.id].name)); return w.length ? w.join('・') + 'を含む' : ''; } // O-221：枚数が形質カードの数と違うとき、効いている札の名前を添える（以前は理由を問わず「神経を含む」）
+  function traitCountWhy(p) { const w = []; const ji = p.traits.find(x => x.id === 'JI'); if (ji && jiExtra(p)) w.push(`知的跳躍（${ji.strong ? '強' : '弱'}）`); if (RS(p).nvTrait) p.organs.filter(o => G.ORGANS[o.id].lin === 'Nv' && nvWeight(p, o.id) > 0).forEach(o => w.push(G.ORGANS[o.id].name)); return w.length ? w.join('・') + 'を含む' : ''; } // O-221：枚数が形質カードの数と違うとき、効いている札の名前を添える（以前は理由を問わず「神経を含む」）・O-222：0 枚と数える神経点は添えない
   function traitCountI(p) { return RS(p).nvTrait === 2 ? traitCountC(p) : p.traits.length; } // 知性 Lv4 の祝福・Lv6 の神の裁定に数える枚数（T19 は神経を含む＝数え方を統一。T18 以前は形質カードだけ）
   function intelCnt6(st, p) { const n = traitCountI(p); return RS(st).lv6IntelFull ? n : Math.max(0, n - 3 * (p.intel4VgN || 0)); } // 知性の神の裁定に数える枚数（T19 #9：Lv4 のぶんを引かない） // T15 神経：知性のゲート・形質 3／6 枚目の成熟度に数える枚数（他の「形質の枚数」には数えない）
 
@@ -712,7 +712,7 @@
   function flippable(p) { return p.traits.filter(t => !t.strong && FLIP_OK.includes(t.id)).map(t => t.id); }
   const FLIP_SRC = { '3w': '知性 Lv3★ 弱', '5w': '知性 Lv5★ 弱', '5s': '知性 Lv5★ 強' };
   function flipStart(st, p, n, g, src) { // n＝裏返せる枚数（99＝好きなだけ）／g＝裏返さない 1 枚あたりの G
-    if (!flippable(p).length) { if (g && n < 99) { p.G += n * g; log(st, p.id, `${p.name}：${FLIP_SRC[src]}で裏返す形質が無い → G+${n * g}（裏返し 0・G ${n} 回）`); } return; }
+    if (!flippable(p).length) { if (g && n < 99) { p.G += n * g; if (st._rwInc) st._rwInc.G = (st._rwInc.G || 0) + n * g; /* O-222：G はこの行に出すので Lv の行には添えない */ log(st, p.id, `${p.name}：${FLIP_SRC[src]}で裏返す形質が無い → G+${n * g}（裏返し 0・G ${n} 回）`); } return; }
     p.pending.push({ type: 'flip', n, g, src });
   }
   function flipTrait(st, p, tid) {

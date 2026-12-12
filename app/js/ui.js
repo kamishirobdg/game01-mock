@@ -215,12 +215,22 @@
   }
 
   // ---------- モーダル／トースト ----------
+  // 2026-12-12 ユーザー指摘：携帯ではダイアログがヘッダと盤を覆い、自分の資源・ステータスが見えない → 枠の上に資源の行（ヘッダの写し）と「盤を見る」を出す（広い画面では CSS で隠す）
+  //   「盤を見る」の間は枠を畳み（選んだ内容は残る）、スクロールだけできる。盤やボタンを押しても何も起きない（選択の途中で別の手を打たせない）
+  function dlgStatus(back) {
+    back.classList.remove('peek'); const src = $('#hdr .hres'); if (!st || st.phase !== 'play' || !src) return null;
+    const res = src.cloneNode(true); res.className = 'dlgres';
+    back.appendChild(h('button', { type: 'button', class: 'primary dlgback', onclick: () => back.classList.remove('peek') }, '選択に戻る'));
+    return h('div', { class: 'dlgstat' }, res, h('button', { type: 'button', class: 'dlgpeek', onclick: () => back.classList.add('peek') }, '盤を見る'));
+  }
+  document.addEventListener('click', ev => { const back = $('#modal'); if (back && back.classList.contains('open') && back.classList.contains('peek') && !back.contains(ev.target)) { ev.preventDefault(); ev.stopPropagation(); } }, true);
   function ask(title, fields, opts) {
     opts = opts || {};
     if (G.RULESETS[st.rules || 'v1'].noLSub) fields = fields.filter(f => !(f.name === 'useL' && /の代わりに/.test(f.label || ''))).map(f => f.options ? Object.assign({}, f, { options: f.options.map(o => o && typeof o.label === 'string' && o.label.includes('（＋生命核）') ? Object.assign({}, o, { label: o.label.replace('（＋生命核）', '') }) : o) }) : f); // T22（O-18）：代用払いなしでは「生命核を E／G の代わりに」の欄を出さない
     return new Promise((resolve, reject) => {
       const back = $('#modal'); back.innerHTML = '';
       const form = h('form', { class: 'modal-box' + (opts.cls ? ' ' + opts.cls : '') }, h('h3', null, title));
+      { const bar = dlgStatus(back); if (bar) form.prepend(bar); }
       if (opts.note) form.appendChild(h('p', { class: 'note' }, opts.note));
       const inputs = {}, rows = {}, descs = {};
       const read = () => { const out = {}; fields.forEach(f => { const i = inputs[f.name]; out[f.name] = f.type === 'check' ? i.checked : f.type === 'number' ? parseInt(i.value || '0', 10) : f.type === 'multi' ? Array.from(i.selectedOptions).map(o => o.value) : i.value; }); return out; };
@@ -246,7 +256,7 @@
       if (inPending && dlgUndo()) btns.appendChild(h('button', { type: 'button', title: 'この選択のもとになった自分の手の前まで戻す（間にある AI・他プレイヤーの手も取り消される）', onclick: () => { back.classList.remove('open'); reject(UNDO_REQ); } }, '1手戻す'));
       form.appendChild(btns);
       form.addEventListener('submit', ev => { ev.preventDefault(); const out = read(); back.classList.remove('open'); resolve(out); });
-      back.appendChild(form); back.classList.add('open'); const first = form.querySelector('select,input,button'); if (first) first.focus();
+      back.appendChild(form); back.classList.add('open'); const first = form.querySelector('select,input,button:not(.dlgpeek)'); if (first) first.focus({ preventScroll: true });
     });
   }
   // O-95：行動の確認はブラウザの confirm でなくアプリの中の枠で（見出し＝「：」の前・文＝残り・「実行しますか？」は枠のボタンに任せる）
