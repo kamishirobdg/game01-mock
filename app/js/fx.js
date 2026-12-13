@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const G = globalThis.G1; if (!G) return;
-  const SETS = ['t33', 't34', 't35', 't36', 't37', 't37h', 't38', 't39', 't40', 't41', 't42', 't43', 't44', 't45', 't46', 't47', 't48', 't49', 't50', 't51', 't52', 't53', 't54', 't55', 't56', 't57', 't58', 't59', 't60', 't61', 't62', 't63', 't64', 't65', 't66', 't67', 't68', 't69']; // O-170：T63 // O-168：T62 // O-167：T61 // O-160：T60 // O-157：T59 // O-154：T58 // O-151：T57 // O-149：T56 // O-147：T55 // O-145：T54 // O-137：T53 // O-108：T52 // O-51（v3.128）：T33 の数値で書く（T32 以前は文字の表示）・O-62（v3.142）：T34 は T33 と同じ数値・v3.159：T38（v3.158 で抜けていた）・T39
+  const SETS = ['t33', 't34', 't35', 't36', 't37', 't37h', 't38', 't39', 't40', 't41', 't42', 't43', 't44', 't45', 't46', 't47', 't48', 't49', 't50', 't51', 't52', 't53', 't54', 't55', 't56', 't57', 't58', 't59', 't60', 't61', 't62', 't63', 't64', 't65', 't66', 't67', 't68', 't69', 't70']; // O-170：T63 // O-168：T62 // O-167：T61 // O-160：T60 // O-157：T59 // O-154：T58 // O-151：T57 // O-149：T56 // O-147：T55 // O-145：T54 // O-137：T53 // O-108：T52 // O-51（v3.128）：T33 の数値で書く（T32 以前は文字の表示）・O-62（v3.142）：T34 は T33 と同じ数値・v3.159：T38（v3.158 で抜けていた）・T39
   const rk = (st) => { const r = st.rules || 'v1', R = G.RULESETS[r]; return R && R.parent ? R.parent : r; }; // O-214：試遊セットは親のセットの札と記号
   const ORGAN = {
     Mg1: '手 +E6', Mg2: '! +E6 ; 手 +E3 +G3', Mg3: '手 +all4 ; ∞ =organ1',
@@ -80,7 +80,7 @@
   OV.t65 = Object.assign({}, OV.t64, { organ: Object.assign({}, OV.t64.organ, { Mg3: '手 +all5', // O-186：呼吸核 収入 全種+5
     Tl2: '! i:basic +traitw1 $0', Hc3: '∞ ?rslot↑ +slotres3 ; ∞ ?herd +coop1', Pr2: '! @star! -~額 …', Pr3: '! @star! -oneof …', Yr1: '手 +E2 xR', Yr2: '! +G6 ; 手 +G1 xR', Yr3: '! +any6 xR' }), // O-192：転写腺に値札 0・群心核＝資源枠を使うたびその枠の資源 +3・遊泳腺は額を払う／遊泳核は条件の 1 種だけ・年輪は ×ラウンド
     trait: Object.assign({}, OV.t64.trait, { JS: ['! @star! -oneof … ; ! +gem1', '! @star! -oneof …'], NN: ['手 ?lincount +E① +G② +P③ +any④ +4', '手 ?lincount +E① +G② +P③ +any④ +2'], MB: ['∞ i:breed x2 … ; ∞ ↓cull.body:P:24', '∞ ↓breed:P:15 … ; ∞ ↓cull.body:P:12'], NH: ['手 +all ≤20 …', '手 +all ≤15 …'] }) }); // O-187：多様＝系統の数の絵は 1 回・資源の札の右下の小さな丸数字＝その数以上で受け取る／O-188：増殖暴走は芽 1 つ＋×2・渇望は E・G・P の 1 札＋「20 まで」
-  OV.t66 = OV.t65; OV.t67 = OV.t66; OV.t68 = OV.t67; OV.t69 = OV.t68; /* O-220 の直し（v5.62）：T68 も記号の表示に（SETS に無く、盤で文字の札が重なり、文字／記号の切り替えも消えていた）。3 枚の記号の行は T67 のまま */ // O-209：札と記号は T66 と同じ（星海 Lv3・Lv5 の追随の繁栄度は star() が followPros で足す）
+  OV.t66 = OV.t65; OV.t67 = OV.t66; OV.t68 = OV.t67; OV.t69 = OV.t68; OV.t70 = Object.assign({}, OV.t69, { trait: Object.assign({}, OV.t69.trait, { NP: ['∞ ?breed↑ +E40 i:or +G24 i:or +P60 …', '∞ ?breed↑ +E15 i:or +G9 i:or +P25 …'] }) }); /* O-225：胞子（強）の量 */ /* O-220 の直し（v5.62）：T68 も記号の表示に（SETS に無く、盤で文字の札が重なり、文字／記号の切り替えも消えていた）。3 枚の記号の行は T67 のまま */ // O-209：札と記号は T66 と同じ（星海 Lv3・Lv5 の追随の繁栄度は star() が followPros で足す）
   // O-190：札と記号は T65 と同じ（開拓の報酬は盤の Lv2・Lv4 の印と札）
   function txt(st, s) {
     if (!s) return s; const R = R_(st); s = G.txt(st, s);
@@ -100,7 +100,7 @@
     else if (kind === 'trait') { const a = (ov.trait || {})[id] || TRAIT[id]; s = a ? a[which === 'w' ? 1 : 0] : null; }
     else if (kind === 'track') { const [t, l] = id; const ox = ((ov.track || {})[t] || {})[l]; const x = ox !== undefined ? ox : TRACK[t] && TRACK[t][l]; s = Array.isArray(x) ? x[which === 'w' ? 1 : 0] : x; }
     else if (kind === 'trib') { const R = R_(st); const TS = (R.tribute || {}).slots || {}; s = id === 'TBR' && (R.breedTrib || {}).both ? `! -P${G.breedTribCost(R, 'P', 0)} > i:breed ; ! -L${G.breedTribCost(R, 'L')} > i:breed …` : id === 'TAL' && (TS.TAL || {}).pair ? '! i:altar x2 i:adj ↓::½ …' : id === 'TO' && R.tribTip2 && R.toLineage && !R.organCumulative ? '! -organ i:form1 > i:lineage' /* O-198：得る側は 3 枚そろえた系統の絵 1 つ */ : id === 'TB' && TS.TB ? `! @rslot! i:usedslot${TS.TB.instantVg && R.finalSlotVg && !R.finalSlotVg.noBoost ? ' +bless1' : ''} … ; 巡 i:rslot x${TS.TB.mul || 2}${TS.TB.lockBypass ? ' %launch %coopadv' : ''}` : id === 'TJ' && TS.TJ ? `! i:up x${TS.TJ.n || 2} ↓:E:${G.sc(st, TS.TJ.disc || 0)}` : TRIB[id]; } // T39（O-68）：祭壇の恩寵 2 口・加護の倍率と祝福・進化の恩寵の値引きは数値セットから // T37（O-65）：P の段・生命核の段（両方で 2 段）
-    else if (kind === 'oracle') s = id === 'OBR' && R_(st).obrStar ? '巡 ?pros↑ +gem1' : ORACLE[id] || null; // O-99 の 2 段目：ラウンドの神託 // O-217：神託：繁殖は繁栄度を数えるセット（obrStar＝T65〜）では繁栄度の絵
+    else if (kind === 'oracle') { s = id === 'OBR' && R_(st).obrStar ? '巡 ?pros↑ +gem1' : ORACLE[id] || null; const oc = ((R_(st).oracle || {}).cards || {})[id]; if (s && oc) s = s.replace(/\+(gem|bless)\d+$/, (m, k) => '+' + k + (oc[k] || 1)); /* O-225（T70）：報酬の数は数値セットから */ } // O-99 の 2 段目：ラウンドの神託 // O-217：神託：繁殖は繁栄度を数えるセット（obrStar＝T65〜）では繁栄度の絵
     return s ? split(s) : null;
   }
   const trackSplit = (st, t, l) => { if (!on(st)) return false; const ox = (((OV[rk(st)] || {}).track || {})[t] || {})[l]; return Array.isArray(ox !== undefined ? ox : TRACK[t] && TRACK[t][l]); };
