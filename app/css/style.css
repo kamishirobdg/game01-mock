@@ -413,3 +413,6 @@ html[data-board] #app .panel .slot > .hintpt { color:#8dffb5; text-shadow:0 0 3p
   #modal.open.peek { inset:auto 0 0 0; padding:10px; background:none; pointer-events:none; } #modal.peek .modal-box { display:none; } #modal.peek .dlgback { display:block; pointer-events:auto; padding:10px 28px; font-size:15px; box-shadow:0 2px 14px rgba(0,0,0,.5); }
 }
 @media (max-width:600px) { .dlgstat { top:-12px; margin:-12px -14px 8px; padding:8px 14px; } }
+/* O-227（T71・計測用）祈願の口：一覧では恩寵枠の並び、盤では恩寵の六角の下 */
+.praybtn { display:inline-flex; gap:5px; align-items:center; } .praybtn.na { opacity:.55; }
+html[data-board] #app .panel.excl .praybtn { position:absolute; z-index:3; left:272px; top:492px; transform:translateX(-50%); min-height:0; height:26px; padding:0 10px; font-size:12px; border-radius:999px; white-space:nowrap; }
