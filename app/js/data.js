@@ -163,7 +163,7 @@
   G.RULESETS.t9 = G.scaleRuleset(G.RULESETS.t7, 1, { name: '仮値セットT9（資源1倍・協調12）', coopMode: 'third', coopMax: 12, coopGemAt: 9, hc3RoundUp: false, hc3Bonus: 1, mg3Inc: 1,
     gates: Object.assign({}, G.RULESETS.t7.gates, { social: [0, 0, 3, 6, 9, 12] }),
     traitCosts: { JI: [11, 9], JB: [13, 11], DV: [6, 5], MB: [10, 8], MC: [5, 4], DG: [5, 4], NC: [7, 6], NB: [5, 4], NM: [7, 6], NL: [10, 9], NF: [6, 5], NR: [5, 4] } });
-  G.VERSION = '5.68'; // 画面の表示用（README の版と合わせる。公開時は index.html の ?v= も上げる＝キャッシュ対策）
+  G.VERSION = '5.69'; // 画面の表示用（README の版と合わせる。公開時は index.html の ?v= も上げる＝キャッシュ対策）
   // 2026-10-30 ユーザー試行：T8 の5ラウンド版（通常4＋神の到来1）。「全トラック・係数が上がり切る」のを防ぐ（AI56）。既定は T8（7R）のまま
   G.RULESETS.t8s = Object.assign({}, G.RULESETS.t8, { name: '仮値セットT8・5ラウンド（4＋神の到来1・試行）', rounds: 5, tribute: Object.assign({}, G.RULESETS.t8.tribute, { openRound: 5 }),
     lv6Pay: Object.assign({}, G.RULESETS.t8.lv6Pay, { body: { L: 3 } }),
@@ -649,7 +649,7 @@
     NQ: { name: '開花', cat: 'N', cost: [18, 12], strong: '★の段（Lv3★・Lv5★）に着くたび 好きな資源（E・G・P）+6（星海は Lv3・Lv5。取る前に着いた段は数えない）', weak: '★の段（Lv3★・Lv5★）に着くたび 好きな資源（E・G・P）+4（星海は Lv3・Lv5。取る前に着いた段は数えない）', permWeak: true }, // T51（O-99）：nqGain
     NJ: { name: '巡礼', cat: 'N', cost: [27, 15], strong: '祭壇の口を 1 つ払うたび 痕跡+1（1 手で 2 口なら +2・祭壇の恩寵も）', weak: '祭壇の手のたび 痕跡+1（1 手で 2 口でも +1・祭壇の恩寵も）', permWeak: true }, // T51（O-99）：njGem
     NX: { name: '孤高', cat: 'N', cost: [15, 9], strong: '収入のとき、協調が 2 以下なら E+12', weak: '収入のとき、協調が 2 以下なら E+6', permWeak: true }, // T51（O-99）：nxInc
-    // O-227（T71）：計測用の新しい形質 6 枚（名前は仮）
+    // O-227（T71）：新しい形質 6 枚（回帰・啓示・祈願・早熟の名前は確定 2026-12-16・異形と俊敏は仮＝T71 だけ）
     KA: { name: '回帰', cat: 'N', cost: [24, 15], strong: '即時、強で持っている即時の形質 1 枚を選び、その強の効果をもう 1 回起こす。その後、その形質を弱に裏返す（知的跳躍と回帰は選べない）', weak: '即時、強で持っている即時の形質 1 枚を選んで弱に裏返し、その弱の効果を起こす（知的跳躍と回帰は選べない）', permWeak: false, instant: true },
     KE: { name: '啓示', cat: 'N', cost: [21, 12], strong: '神託に当たるたび、その神託と同じ種類をもう 1 個（痕跡の神託は痕跡+1・祝福の神託は祝福+1）', weak: '神託に当たるたび E+6', permWeak: true },
     KI: { name: '祈願', cat: 'N', cost: [21, 12], strong: 'ラウンド 5 に 1 回、自分の手番に、手番を使わずに恩寵枠 1 つの効果を使える（使用済みの枠でもよい・枠は埋まらない）', weak: 'ラウンド 5 に 1 回、協調 2 か生命核 1 を払って、自分の手番に、手番を使わずに恩寵枠 1 つの効果を使える（使用済みの枠でもよい・枠は埋まらない）', permWeak: true },

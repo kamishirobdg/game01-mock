@@ -130,3 +130,6 @@ h4 .fxfinal { display:inline-flex; align-items:center; gap:2px; margin-left:6px;
 .fxor { display:inline-block; margin:0 1px; font-weight:700; color:#3a4560; } [data-theme="dark"] .fxor, html[data-board] .col.shared .fxor { color:#c7cede; }
 .pc.fxperbox { display:inline-flex; align-items:center; gap:1px; padding:0 3px; border:1px solid currentColor; border-radius:4px; background:transparent; } .pc.fxperbox b { font-weight:700; }
 .fxround { display:inline-flex; align-items:center; white-space:nowrap; }
+/* O-230（デザイン）T72 の形質 4 枚の記号の色：形質＝青・神託とその報酬＝金・恩寵枠＝枠の茶・器官と収入＝緑・もう 1 回＝灰 */
+svg.ic:is(.traitnow, .flipw) { color:#3b7ddd; } svg.ic.again { color:#666; } svg.ic:is(.oracle, .orasame) { color:#b8860b; } svg.ic.grace { color:#8a6d3b; } svg.ic:is(.organone, .incnow) { color:#3c9d5d; }
+:is([data-theme="dark"], html[data-board] .col.shared) svg.ic:is(.traitnow, .flipw) { color:#8fb4ff; } :is([data-theme="dark"], html[data-board] .col.shared) svg.ic.again { color:#bbb; } :is([data-theme="dark"], html[data-board] .col.shared) svg.ic:is(.oracle, .orasame) { color:#e0b84a; } :is([data-theme="dark"], html[data-board] .col.shared) svg.ic.grace { color:#d8b878; } :is([data-theme="dark"], html[data-board] .col.shared) svg.ic:is(.organone, .incnow) { color:#6fcf8f; }
