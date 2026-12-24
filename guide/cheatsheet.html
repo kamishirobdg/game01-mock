@@ -33,7 +33,7 @@ b.k { background:var(--hl); padding:0 3px; border-radius:3px; }
 .fxmini2 { display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; margin-top:4px; } .fxmini2 > div { display:flex; flex-direction:column; } .fxmini2 small { color:var(--mute); font-size:10px; line-height:1.2; margin-left:23px; }
 .fxnote { font-size:10px; color:var(--mute); margin-top:3px !important; }
 </style>
-<link rel="stylesheet" href="../app/css/fx.css?v=5.70">
+<link rel="stylesheet" href="../app/css/fx.css?v=5.71">
 </head>
 <body>
 <h1>game01 早見表 <small id="ver">数値はすべてテストプレイ用の仮値</small></h1>
@@ -85,10 +85,10 @@ b.k { background:var(--hl); padding:0 3px; border-radius:3px; }
 
 <div class="foot">数値はアプリと同じ data.js／engine.js（T72・5ラウンド）から表示</div>
 
-<script src="../app/js/icons.js?v=5.70"></script>
-<script src="../app/js/data.js?v=5.70"></script>
-<script src="../app/js/engine.js?v=5.70"></script>
-<script src="../app/js/fx.js?v=5.70"></script>
+<script src="../app/js/icons.js?v=5.71"></script>
+<script src="../app/js/data.js?v=5.71"></script>
+<script src="../app/js/engine.js?v=5.71"></script>
+<script src="../app/js/fx.js?v=5.71"></script>
 <script>
 (function () {
   const G = window.G1, $ = id => document.getElementById(id), R = G.RULESETS[(G.RULES_VISIBLE || ['t15'])[0]]; // 2026-11-05 既定 t8→t10／2026-11-07 t12→t13／2026-11-08 RULES_VISIBLE の先頭（T14）
@@ -127,7 +127,7 @@ b.k { background:var(--hl); padding:0 3px; border-radius:3px; }
   if (R.traitDraw) $('trtli').insertAdjacentHTML('beforeend', `。<b>場は全 ${R.traitPool.length} 種からゲームごとに ${R.traitDraw} 種</b>${R.traitDrawBasic && R.basicMax ? `（基本形質から ${R.traitDraw - Math.ceil(R.traitDraw / 2)}・残りから ${Math.ceil(R.traitDraw / 2)}）` : ''}（初心者は固定）`); // T49（O-91）
   if (R.basicMax) $('trtli').insertAdjacentHTML('beforeend', `。<b>基本形質</b> <svg class="ico"><use href="#ico-basic"/></svg>＝強の値段が G${R.basicMax} 以下。無料で形質を得る効果（転写腺・淘汰(知性)・知性 Lv3★ 強・九腕知性体の開始${R.boon ? '・未踏の糧' : ''}）はここから`); // O-147（T55）
   if (G.FX) { const W = { '!': '即時', '手': '収入時', '∞': '永続', '旗': '終了時', '始': '開始時', '巡': 'このラウンドの間' }; Object.keys(W).forEach(w => { const l = G.FX.line(w, null); const t = document.createElement('span'); t.textContent = W[w]; l.appendChild(t); $('fxw').appendChild(l); }); // O-49：アプリと同じ記号
-    [['! -P20 > +gem1', '払う（赤）→ 得る（緑）'], ['手 +E4 /organ', '×＝〜につき（器官 1 枚につき）'], ['! +E6 i:or +G3', '／＝または（どちらか 1 つを選ぶ）'], ['∞ ↓trait:G:6', '軽減（形質の G が 6 安い）'], ['∞ ?star↑ +E6', '条件：（星海を上げるたび）'], ['∞ =trait1', '＝形質 1 枚として数える'], ['! @join!', '手番なし（コマに赤い斜線）で行う・無料で取る'], ['! +L1 (先 +P30 )', '（先 …）＝先駆ならさらに得るぶん'], ['手 ?lincount +E① +G② +P③ +any④ +4', '小さな丸数字＝その数以上のとき'], ['∞ =trait4 …', '… 書ききれない（全文は一覧）']].concat(G.FX.EXTRA || []).forEach(([s, d]) => { const b = document.createElement('div'); b.appendChild(G.FX.line(s, null)); const m = document.createElement('small'); m.textContent = d; b.appendChild(m); $('fxg').appendChild(b); }); } else $('fxw').closest('.blk').hidden = true;
+    [['! -P20 > +gem1', '払う（赤）→ 得る（緑）'], ['手 +E4 /organ', '×＝〜につき（器官 1 枚につき）'], ['! +E6 i:or +G3', '／＝または（どちらか 1 つを選ぶ）'], ['∞ ↓trait:G:6', '軽減（形質の G が 6 安い）'], ['∞ ?star↑ +any9', '条件：（星海を上げるたび）'], ['∞ =trait1', '＝形質 1 枚として数える'], ['! @join!', '手番なし（コマに赤い斜線）で行う・無料で取る'], ['! +L1 (先 +P30 )', '（先 …）＝先駆ならさらに得るぶん'], ['手 ?lincount +E① +G② +P③ +any④ +4', '小さな丸数字＝その数以上のとき'], ['∞ =trait4 …', '… 書ききれない（全文は一覧）']].concat(G.FX.EXTRA || []).forEach(([s, d]) => { const b = document.createElement('div'); b.appendChild(G.FX.line(s, null)); const m = document.createElement('small'); m.textContent = d; b.appendChild(m); $('fxg').appendChild(b); }); } else $('fxw').closest('.blk').hidden = true;
   set('sp', Object.keys(G.SPECIES).sort((a, b) => G.SPECIES[a].order - G.SPECIES[b].order).map(id => { const s = G.speciesInfo(st, id); return `${s.name} E${s.stock.E}/G${s.stock.G}/P${s.stock.P}・${s.passive}`; }).join('／'));
 })();
 </script>
