@@ -72,7 +72,7 @@
     if (G.RULESETS[rules].organSet) { const R7 = G.RULESETS[rules]; st.shared.lineages = R7.fix && R7.fix.organs ? (c => R7.organSet.filter(l => c.includes(l)))(fixFill(R7.fix.organs, shuffle(st, R7.organSet), R7.organPick, '器官の系統')) : st.mode === 'beginner' ? R7.organSetBeginner.slice() : shuffle(st, R7.organSet).slice(0, R7.organPick); /* O-214：試遊セットは指定の系統＋残りを無作為（初心者でも）・乱数は親と同じだけ引く */ if (st.mode !== 'beginner' && Array.isArray(opts.organs)) { const ch = opts.organs; if (R7.fix && R7.fix.organs && R7.fix.organs.some(l => !ch.includes(l))) throw new Error(`試遊セットの器官（${R7.fix.organs.map(l => G.LINEAGES[l]).join('・')}）を含めてください`); if (new Set(ch).size !== R7.organPick || ch.length !== R7.organPick || ch.some(l => !R7.organSet.includes(l))) throw new Error(`器官の場は ${R7.organPick} 系統を選んでください`); st.shared.lineages = R7.organSet.filter(l => ch.includes(l)); st.organChosen = true; } /* O-77：卓の設定で選んだ系統（抽選の乱数は同じだけ使う＝あとの抽選は抽選のときと同じ） */ st.shared.organField = st.shared.lineages.flatMap(l => [1, 2, 3].map(t => l + t)); } // T7：6系統から4系統
     if (G.RULESETS[rules].metab4 === 'special') st.shared.special = (G.RULESETS[rules].specialOrgans || []).slice(); // T15：代謝 Lv4 の特殊器官（場に 5 枚・先着で 1 枚ずつ取る）
     if (G.RULESETS[rules].organLineages === 6) { const cum = shuffle(st, G.LINEAGE_TYPE.cumulative).slice(0, 3), fun = shuffle(st, G.LINEAGE_TYPE.functional).slice(0, 3); st.shared.lineages = cum.concat(fun); st.shared.organField = st.shared.lineages.flatMap(l => [1, 2, 3].map(t => l + t)); } // T4：累積3＋機能3＝18枚
-    log(st, null, `ゲーム開始（${st.nPlayers}人・${st.mode === 'beginner' ? '初心者' : '熟練者'}セットアップ・${G.SLOT_SET_NAME[st.slotSet]}・ルール${G.RULESETS[st.rules].name}${G.RULESETS[st.rules].fix ? `（場の固定：${trialFixText(st.rules)}）` : ''}・拡張${G.EXT_NAME[st.ext]}・seed ${st.seed}）`); // O-214：試遊セットは固定した札も
+    log(st, null, `ゲーム開始（${st.nPlayers}人・${st.mode === 'beginner' ? '初心者' : '熟練者'}セットアップ・${G.SLOT_SET_NAME[st.slotSet]}・ルール${G.RULESETS[st.rules].name}${G.RULESETS[st.rules].fix ? `（場の固定：${trialFixText(st.rules)}）` : ''}${G.RULESETS[st.rules].x1 ? '' : '・拡張' + G.EXT_NAME[st.ext]}・seed ${st.seed}）`); // O-214：試遊セットは固定した札も
     if (G.RULESETS[rules].noCombo) { st.shared.combos.two = []; st.shared.combos.three = []; } else log(st, null, 'コンボ：' + comboNames(st).join('／')); // 2026-10-28 noCombo：コンボ廃止
     log(st, null, `器官の場${st.organChosen ? '（選択）' : ''}：` + st.shared.lineages.map(l => G.LINEAGES[l]).join('・'));
     { const T7 = G.RULESETS[rules].tribute; if (T7 && T7.pool) { st.shared.tribSlots = shuffle(st, T7.pool).slice(0, T7.pick || 3); log(st, null, `恩寵枠（ラウンド${T7.openRound || 6}の神の到来で開く）：` + st.shared.tribSlots.map(id => G.SLOT_BY_ID[id].name).join('・')); } } // 第35部：候補から抽選
@@ -376,7 +376,7 @@
     return parts.join('+');
   }
   function lv6N(st, t, cnt, by, cv) { const fx = RS(st).lv6Fixed; return fx && fx[t] !== undefined ? fx[t] : Math.floor(cnt[t] / (by[t] || cv)); } // T18（O-12）：lv6Fixed＝色ごとの固定の祝福（社会 3）
-  function lv6Preview(st, p) { const cv = RS(st).lv6Convert; if (!cv) return 0; const cnt = { body: RS(st).lv6ConvertBodyInv ? (p.lInvested || 0) : p.L, intel: intelCnt6(st, p), social: p.coop, metab: organCountX(p) }; const by = RS(st).lv6ConvertBy || {}; let n = 0; G.TRACKS.forEach(t => { if (p.lv[t] >= 6 && !(RS(st).lv6RealTracks || []).includes(t)) n += lv6N(st, t, cnt, by, cv); }); return n; } // 終了時換算の見込み（画面用）
+  function lv6Preview(st, p) { const cv = RS(st).lv6Convert; if (!cv) return 0; const cnt = { body: RS(st).lv6ConvertBodyInv ? (p.lInvested || 0) : p.L, intel: intelCnt6(st, p), social: p.coop, metab: organCountX(p) }; const by = RS(st).lv6ConvertBy || {}; let n = 0; G.TRACKS.forEach(t => { if (p.lv[t] >= 6 && !(RS(st).lv6RealTracks || []).includes(t)) n += lv6N(st, t, cnt, by, cv); }); const S = RS(st).star; if (S && S.top && S.top.judge && (p.star | 0) >= G.STAR_MAX) n += S.top.judge; return n; } // 終了時換算の見込み（画面用・星海 Lv6 も）
   function dvPerm(p) { return RS(p).dvMode === 'perm' ? trait(p, 'DV') : null; } // T42（O-76）：突然変異＝回数なし。弱＝二段で Lv6 に／強＝三段（回数なし）も・三段でも Lv6 に
   function can3(p) { const d = dvPerm(p); return d ? !!d.strong : p.dv3 > 0; } // 三段進化を使えるか
   function multiTop(p) { return !!dvPerm(p); } // 二段・三段で Lv6（星海の最上段）に入れるか
@@ -477,7 +477,7 @@
   function gateLabel(st, t) { return t === 'body' && RS(st).bodyAxis === 'L' ? (RS(st).noAdapt ? G.GATE_LABEL_L.replace('・適応進化', '').replace('（支払い・緊急進出）', `（支払い・緊急進出${RS(st).breedL ? '・繁殖' : ''}）`) : G.GATE_LABEL_L) : G.GATE_LABEL[t]; }
   function gateNote(st, t, lv) { const R = RS(st); return (t === 'body' && lv === 4 && R.bodyAxis === 'L' && R.bodyBulkLv4) ? `（うち1回は${R.bodyBulkLv4}個を同時に投入）` : ''; } // 身体Lv4の一括投入条件の注記
   function gateShort(st, t) { return t === 'body' && RS(st).bodyAxis === 'L' ? G.GATE_SHORT_L : G.GATE_SHORT[t]; }
-  function investL(p, st, n) { if (RS(p).bodyAxis !== 'L') return; const k = RS(p).lInvestByCount ? Math.max(1, n || 1) : 1; const r = p._round || 0; if (RS(p).lInvPerRound) { if (p._lInvRound === r) { p.lInvestedRaw = (p.lInvestedRaw || 0) + k; return; } p._lInvRound = r; } p.lInvested = (p.lInvested || 0) + k; if (RS(p).investPrepay) { const RN = RS(p).rounds || G.ROUNDS; const e = Math.max(0, RN - r); if (e > 0) { p.E += e; p._prepay = (p._prepay || 0) + e; } } } // 投入回数（lInvPerRound＝1R1回だけ加算／investPrepay＝残R数ぶんのE即時）
+  function investL(p, st, n) { if (RS(p).bodyAxis !== 'L' || n === 0) return; /* 2026-12-25：献身で払いが 0 になった口は投入に数えない（前は 1 と数えていた） */ const k = RS(p).lInvestByCount ? Math.max(1, n || 1) : 1; const r = p._round || 0; if (RS(p).lInvPerRound) { if (p._lInvRound === r) { p.lInvestedRaw = (p.lInvestedRaw || 0) + k; return; } p._lInvRound = r; } p.lInvested = (p.lInvested || 0) + k; if (RS(p).investPrepay) { const RN = RS(p).rounds || G.ROUNDS; const e = Math.max(0, RN - r); if (e > 0) { p.E += e; p._prepay = (p._prepay || 0) + e; } } } // 投入回数（lInvPerRound＝1R1回だけ加算／investPrepay＝残R数ぶんのE即時）
   function gateReq(p, track) { const g = RS(p).gates; if (!g) return null; const next = p.lv[track] + 1; if (next > 5) return null; return { need: g[track][next], have: gateCount(p, track) }; }
   // T3：収集物の数で「到達済みとみなす段」（autoLv）。この段までは自動で上がる。Eでの進行は制限なし（v3.16で先買い1段の制限を撤廃）
   function autoLv(p, track) { const g = RS(p).gates; if (!g) return null; const have = gateCount(p, track); const cap = RS(p).lv5G ? 4 : 5; let l = RS(p).lv0 ? 0 : 1; while (l < cap && have >= g[track][l + 1]) { if (track === 'body' && l === 3 && RS(p).bodyBulkLv4 && !p.lBulk) break; l++; } return l; } // 試作 bodyBulkLv4：身体Lv4は「2個以上を同時投入」した経験が要る
@@ -669,13 +669,13 @@
       if (lv === 2) { if (RS(p).body2L) p.L += 1; }
       if (RS(p).bodyStar && RS(p).bodyStar[lv]) { const bs = RS(p).bodyStar[lv][strong ? 's' : 'w']; p.L += bs.L || 0; if (bs.P) p.P += bs.P; return; } // T22（O-18・第71部 §57）：身体 Lv3★／Lv5★＝生命核と P（代用の値はなし）
       if (lv === 3) { p.lValue = Math.max(p.lValue || sc(p, 3), sc(p, 4)); if (strong) p.L += 1; else if (RS(p).body3WeakP) p.P += RS(p).body3WeakP; } // T22b：弱＝P+30（代用の値の置き換え）
-      if (lv === 4) { if (RS(p).bodyLv4Gem) addGem(st, p, 'body', 1, '身体 Lv4（生命核軸）'); p.yieldMul = 2; }
+      if (lv === 4) { if (RS(p).bodyLv4Gem) addGem(st, p, 'body', 1, '身体 Lv4'); p.yieldMul = 2; }
       if (lv === 5) { p.L += 1; if (strong) { p.lValue = Math.max(p.lValue || sc(p, 3), sc(p, 5)); if (RS(p).body5StrongL) p.L += RS(p).body5StrongL - 1; } } // T22b：強＝生命核+2
     } else if (track === 'body' && RS(p).bodyAxis === 'L') { // T5：身体＝生命核軸（宝石・係数・大量消費の軽減は持たない）
-      if (lv === 2) { p.yieldPick = ['E', 'G']; if (RS(p).body2L) p.L += 1; if (RS(p).body2Gem) addGem(st, p, 'body', 1, '身体 Lv2（生命核軸）'); if (RS(p).lValueLv2) p.lValue = Math.max(p.lValue || 3, 4); }
+      if (lv === 2) { p.yieldPick = ['E', 'G']; if (RS(p).body2L) p.L += 1; if (RS(p).body2Gem) addGem(st, p, 'body', 1, '身体 Lv2'); if (RS(p).lValueLv2) p.lValue = Math.max(p.lValue || 3, 4); }
       if (lv === 3) { p.L += 1; if (strong) { if (RS(p).body3YieldAdd) p.yieldAdd = (p.yieldAdd || 0) + 1; else p.bypassWide = true; } }
-      if (lv === 4) { p.lValue = Math.max(p.lValue || sc(p, 3), sc(p, 4)); p.yieldPick = ['E', 'G', 'P']; if (RS(p).bodyLv4Gem) addGem(st, p, 'body', 1, '身体 Lv4（生命核軸）'); }
-      if (lv === 5) { p.L += 1; if (strong) { if (RS(p).body5Coef) addUpgrade(st, p, '身体 Lv5★（生命核軸）'); else p.yieldMul = 2; } }
+      if (lv === 4) { p.lValue = Math.max(p.lValue || sc(p, 3), sc(p, 4)); p.yieldPick = ['E', 'G', 'P']; if (RS(p).bodyLv4Gem) addGem(st, p, 'body', 1, '身体 Lv4'); }
+      if (lv === 5) { p.L += 1; if (strong) { if (RS(p).body5Coef) addUpgrade(st, p, '身体 Lv5★'); else p.yieldMul = 2; } }
     } else if (track === 'body') {
       if (lv === 2) p.P += sc(p, 8);
       if (lv === 3) { if (strong) p.pending.push({ type: 'freeMass' }); else p.P += sc(p, 15); }
@@ -724,6 +724,7 @@
   }
   // O-36 計測のみ intelFlip：弱の形質を強に裏返す（先着の記録は変えない・即時の資源／痕跡は受け取り直さない・数／回数の形質は差分を足す）
   const FLIP_OK = ['MC', 'DG', 'NB', 'MB', 'NF', 'DV', 'NM', 'JI', 'JB', 'NP', 'NE', 'NS', 'ND', 'NH', 'NY', 'NG', 'NO', 'NU', 'NT', 'NA', 'NI', 'NQ', 'NJ', 'NX', 'NN', 'KE', 'KI', 'KS', 'KG', 'KB']; // O-227（T71）：回帰 KA は即時だけ＝対象外 // T51（O-99）：脱皮は取得時だけ＝対象外 // T49（O-91）：犠牲・供物・互恵・極致も裏返せる（標本は取得時だけ＝対象外） // T47（O-88）：結実も裏返せる・ 即時だけの形質（群居 NC・長命 NL・星渡 JS・T44 の共鳴 NK・化石 NZ）は対象外・T44（O-79）の分化 ND・渇望 NH は強弱を使うたびに見るので裏返しの差分なし
+  function flipNo(p) { return (RS(p).traitPool || G.TRAIT_ORDER).filter(t => !FLIP_OK.includes(t) && G.TRAITS[t]).map(t => G.TRAITS[t].name); } // 強に裏返せない形質の名前（その数値セットにある物）
   function flippable(p) { return p.traits.filter(t => !t.strong && FLIP_OK.includes(t.id)).map(t => t.id); }
   const FLIP_SRC = { '3w': '知性 Lv3★ 弱', '5w': '知性 Lv5★ 弱', '5s': '知性 Lv5★ 強' };
   function flipStart(st, p, n, g, src) { // n＝裏返せる枚数（99＝好きなだけ）／g＝裏返さない 1 枚あたりの G
@@ -866,7 +867,7 @@
     let tok = null;
     const J = !!a.join; if (J && a.shield) throw new Error('合流進出と自由行動は重ねられません'); // T19（O-13 #2）合流進出＝保留 join の解決からだけ呼ぶ（どの資源枠でも・使用済みも自己複製も可・枠を占有しない・手番を使わない）
     if (a.shield) { if (p.shields <= 0) throw new Error('自由行動がありません'); if (a.slot === 'PB') throw new Error('自己複製は対象外'); }
-    if (RS(p).herd && (a.slot === 'EG' || a.slot === 'GG') && p.P < (RS(p).herdCost || 6)) throw new Error(`個体数が足りません（群体はP${RS(p).herdCost || 6}を払い資源＋協調+1）`);
+    if (RS(p).herd && (a.slot === 'EG' || a.slot === 'GG')) { const hc = RS(p).herdCost || 6, nc = a.useL && a.launchP && ngCost(p) || 0; if (p.P < hc + nc) throw new Error(nc && p.P >= hc ? `個体数が足りません（群体の P${hc} と犠牲の P${nc} で P${hc + nc}）` : `個体数が足りません（群体はP${hc}を払い資源＋協調+1）`); } // 2026-12-25：犠牲と群体の P を別々に見ていて、合計が足りないと P がマイナスになった
     // Wなし実行はコマを置かないのでスロットを占有しない（使用済みにしない）。既に使用済みのスロットは不可（緊急発進との併用は可）
     const LF = (RS(p).pu3Launch && organ(p, 'Pu3')) ? RS(p).pu3Launch : RS(p).launchFree; // T22b：脈動核を持つと緊急進出の獲得量 3→4 倍（協調の上乗せには掛けない） // T18（O-12・第71部 §38 U7）：緊急進出＝空いている資源枠にワーカーを置くとき、生命核 1 個で獲得量 LF 倍（自己複製・自由行動・神の加護の即時枠は対象外）
     if (LF && a.useL) { if (a.slot === 'PB' && !RS(p).pbLaunch) throw new Error('緊急進出は自己複製には使えません'); /* T32（O-47）pbLaunch：自己複製も緊急進出の対象 */ if (a.shield || a.viaBoost || J) throw new Error('緊急進出はワーカーを置くときだけ使えます'); if (a.launchP) { const nc = ngCost(p); if (nc === null) throw new Error(trait(p, 'NG') && RS(p).ngLaunchP ? '犠牲（P で緊急進出）は 1 ラウンドに 1 回です' : '犠牲を持っていません'); if (p.P < nc) throw new Error(`個体数が足りません（犠牲は P${nc}）`); } else if (p.L <= 0) throw new Error('生命核がありません'); /* T49（O-91）犠牲：launchP＝生命核の代わりに P */ if (st.shared.used[usedKey(st, a.slot)] !== undefined) throw new Error('緊急進出は空いている資源枠にだけ使えます（使用済みの枠は協調進出）'); }
@@ -1007,7 +1008,7 @@
     if (a.payP) { if (!p.altFuel) throw new Error('代替燃料がありません'); const need = altFuelP(p, e); if (p.P < need) throw new Error(`Pが足りません（E${e}＝P${need}）`); }
     if (!a.bonus && !mode) useToken(p, false);
     if (a.payP) { const need = altFuelP(p, e); p.P -= need; log(st, p.id, `${p.name}：代替燃料でE${e}ぶんをP${need}で支払い`); e = 0; } // 第42部 N5 代替燃料（強 E1＝P1／弱 E1＝P2）
-    const r = payE(p, e, a.useL); if (g) { if (p.G < g) throw new Error('Gが足りません'); p.G -= g; }
+    const r = payE(p, e, a.useL); if (g) { if (p.G < g) throw new Error(`遺伝子が足りません（必要G${g}・所持G${p.G}）`); p.G -= g; }
     let bCoop = 0; const logAt = st.log.length; // O-24：形成時の効果のログは「形成」の行の後に出す
     let ampE = 0; if (a.amp) { const AM = RS(p).amplify; if (!AM) throw new Error('この数値セットに増幅はありません'); if (p.uses.amplify >= 1) throw new Error('増幅は1人1回です'); if (!ampOk(p, a.organ, false)) throw new Error(`増幅できるのは${ampTargetText(p)}の器官です`); ampE = G.ampE(p); if (p.E < ampE) throw new Error(`エネルギーが足りません（増幅の E${ampE}）`); p.E -= ampE; p.uses.amplify += 1; } // 2026-11-05 v3.66 ユーザー提案：建造と同時に増幅（+E24・手番は建造の 1 つだけ）
     if (c.first) st.shared.organFirst[a.organ] = p.id;
@@ -1497,9 +1498,9 @@
     ACTIONS.tributeSlot(st, p, Object.assign({}, a, { type: 'tributeSlot' }), true);
     return atEnd; // 置く前に使ったら手番は続く
   };
-  const claimSlot0 = claimSlot, useToken0 = useToken;
+  const claimSlot0 = claimSlot, useToken0 = useToken, afterAction0 = afterAction;
   ACTIONS.tributeSlot = (st, p, a, viaPray) => {
-    const claimSlot = viaPray ? () => ({ bypass: null }) : claimSlot0, useToken = viaPray ? () => null : useToken0; // 祈願：枠を埋めない・ワーカーを置かない
+    const claimSlot = viaPray ? () => ({ bypass: null }) : claimSlot0, useToken = viaPray ? () => null : useToken0, afterAction = viaPray ? (x, q, d) => afterAction0(x, q, d, false) : afterAction0; // 祈願：枠を埋めない・ワーカーを置かない
     const T = tribOpen(st, p); const def = (T.slots || {})[a.slot]; if (!def || !tribSlots(st).includes(a.slot)) throw new Error('この卓にその恩寵枠はありません');
     const name = G.SLOT_BY_ID[a.slot].name;
     if (!def.kind) { // 点数化（旧枠）：E／P→祝福、E+P→痕跡
@@ -1643,7 +1644,7 @@
     const n = traitCountC(p); if ((RS(p).traitCoef || [4, 8]).includes(n)) addUpgrade(st, p, `形質${n}枚目`);
     return true;
   };
-  ACTIONS.cheat = (st, p, a) => { ['E', 'G', 'P', 'L'].forEach(k => { if (typeof a[k] === 'number') p[k] = Math.max(0, a[k]); }); if (typeof a.coop === 'number') p.coop = Math.min(G.COOP_MAX, Math.max(0, a.coop)); log(st, p.id, `[DEBUG] ${p.name} の資源を設定 E${p.E} G${p.G} P${p.P} L${p.L} 協調${p.coop}`); return false; };
+  ACTIONS.cheat = (st, p, a) => { ['E', 'G', 'P', 'L'].forEach(k => { if (typeof a[k] === 'number') p[k] = Math.max(0, a[k]); }); if (typeof a.coop === 'number') p.coop = Math.min(RS(p).coopMax || G.COOP_MAX, Math.max(0, a.coop)); log(st, p.id, `[DEBUG] ${p.name} の資源を設定 E${p.E} G${p.G} P${p.P} L${p.L} 協調${p.coop}`); return false; };
 
   // 無料アクション（トークン・手番を消費しない）
   ACTIONS.gToE = (st, p, a) => { // 試作 gToE：いつでも G→E（無料・手番消費なし）。レートは RS.gToE=[G, E]
@@ -1767,17 +1768,24 @@
   }
   // meta.undoMode: 'free'（誰でも即時）／'approve'（他の参加者全員の undoOk で成立）
   // opts.otherUids(uid) => そのuid以外の参加者uid一覧。opts.oks(entryId) => そのアンドゥ要求に対する承認uid一覧
-  function rebuild(meta, entries, opts) {
-    opts = opts || {};
-    const replay = (list) => {
-      const s = newGame(meta); s.roundStarts = []; let lastRound = 0;
-      list.forEach((x, i) => { applyEntry(s, x); if (s.round > lastRound) { s.roundStarts.push(i + 1); lastRound = s.round; } });
+  function rebuild(meta, entries, opts) { const c = replayCore(meta, opts || {}); entries.forEach(e => c.step(e)); return c.finish(); }
+  // 2026-12-25：再生の本体。step＝1 件ずつ足す・finish＝今の状態。戻す（undo）ときに先頭から打ち直さないよう、有効な手 MARK 件ごとの写しを持ち、近い写しから打ち直す
+  const MARK = 10;
+  const copyState = (s) => { const lg = s.log, hh = s.hist; s.log = []; if (hh) s.hist = []; let c; try { c = clone(s); } finally { s.log = lg; if (hh) s.hist = hh; } c.log = lg.slice(); if (hh) c.hist = hh.slice(); return c; }; // ログと推移の行は足すだけで書き換えないので共有する
+  function replayCore(meta, opts) {
+    const eff = [], rejected = [], marks = [], chats = []; let st = null, pendingUndo = null, undoInfo = null, n = 0;
+    const from = (len) => { // 有効な手の先頭 len 件の状態を作る（近い写しから）
+      while (marks.length && marks[marks.length - 1].n > len) marks.pop();
+      const m = marks[marks.length - 1]; let s, k = 0, lastRound = 0;
+      if (m) { s = copyState(m.st); k = m.n; lastRound = m.round; } else { s = newGame(meta); s.roundStarts = []; }
+      for (let i = k; i < len; i++) { applyEntry(s, eff[i]); if (s.round > lastRound) { s.roundStarts.push(i + 1); lastRound = s.round; } }
       s._lr = s.round; // O-40：戻したあとの最初の手を R の頭と誤って記録しないように（「ラウンド頭へ」が戻したあとの 1 手目までしか戻らなかった）
       return s;
     };
-    const eff = []; let st = replay(eff); let pendingUndo = null; const rejected = []; let undoInfo = null;
+    st = from(0);
     const canUndo = (e) => { if (meta.undoMode !== 'approve') return true; const need = opts.otherUids ? opts.otherUids(e.uid) : []; const oks = opts.oks ? opts.oks(e.id) : []; return need.every(u => oks.includes(u)); };
-    entries.forEach((e, idx) => {
+    const step = (e) => {
+      const idx = n++;
       if (e.type === 'undo' || e.type === 'undoRound') {
         if (!canUndo(e)) { pendingUndo = e; return; }
         const removed = [];
@@ -1788,14 +1796,30 @@
           if (pids && !removed.some(x => pids.includes(x.pid))) { removed.forEach(x => eff.push(x)); removed.length = 0; }
         } else { const rs = st.roundStarts.length ? st.roundStarts[st.roundStarts.length - 1] : 0; const cut = Math.min(eff.length, rs); removed.push(...eff.slice(cut)); eff.length = cut; }
         undoInfo = { key: e.id || ('local' + idx), uid: e.uid, type: e.type, removed: removed.map(x => ({ pid: x.pid, type: x.type })) };
-        st = replay(eff); pendingUndo = null; return;
+        st = from(eff.length); pendingUndo = null; return;
       }
-      if (e.type === 'undoOk' || e.type === 'undoCancel' || e.type === 'chat' || e.type === 'seat') { if (e.type === 'undoCancel') pendingUndo = null; return; }
-      try { applyEntry(st, e); eff.push(e); if (st.round > (st.roundStarts.length ? st._lr || 0 : 0)) { if (!st.roundStarts.length || st.roundStarts[st.roundStarts.length - 1] !== eff.length) { if (st.round > (st._lr || 0)) st.roundStarts.push(eff.length); } } st._lr = st.round; }
-      catch (err) { rejected.push({ entry: e, error: err.message }); }
-    });
-    st.pendingUndo = pendingUndo; st.rejected = rejected; st.effective = eff.length; st.undoInfo = undoInfo; // undoInfo＝直近に成立したアンドゥ（巻き込まれた手の通知用）
-    return st;
+      if (e.type === 'chat') { chats.push({ i: st.log.length, r: st.round, pid: e.pid, uid: e.uid, name: e.name, text: String(e.text || '').slice(0, 200), at: e.at }); return; } // 対局中のメモ（状態は変えない・前の版では読み飛ばされる）
+      if (e.type === 'undoOk' || e.type === 'undoCancel' || e.type === 'seat') { if (e.type === 'undoCancel') pendingUndo = null; return; }
+      try {
+        applyEntry(st, e); eff.push(e); if (st.round > (st.roundStarts.length ? st._lr || 0 : 0)) { if (!st.roundStarts.length || st.roundStarts[st.roundStarts.length - 1] !== eff.length) { if (st.round > (st._lr || 0)) st.roundStarts.push(eff.length); } } st._lr = st.round;
+        if (eff.length % MARK === 0) marks.push({ n: eff.length, round: st.round, st: copyState(st) });
+      } catch (err) { rejected.push({ entry: e, error: err.message }); }
+    };
+    const finish = () => { st.pendingUndo = pendingUndo; st.rejected = rejected.slice(); st.effective = eff.length; st.undoInfo = undoInfo; st.chats = chats.slice(); return st; }; // undoInfo＝直近に成立したアンドゥ（巻き込まれた手の通知用）
+    return { step, finish, fork: () => { st = copyState(st); } };
+  }
+  // 2026-12-25：画面用。前の呼び出しの続きだけを足す（手を打つたびに先頭から再生しない）。結果は rebuild と同じ。卓の設定が変わった・途中の手が変わった・承認待ちのあるアンドゥ（あとからの承認で前の判定が変わる）のときは先頭から
+  function replayer() {
+    let key = null, seen = [], core = null, last = null;
+    const same = (a, b) => a === b || (a.id !== undefined && a.id === b.id);
+    return (meta, entries, opts) => {
+      if (meta.undoMode === 'approve') { core = null; return rebuild(meta, entries, opts); }
+      const k = JSON.stringify(meta); let ok = !!core && k === key && entries.length >= seen.length; for (let i = seen.length - 1; ok && i >= 0; i--) ok = same(seen[i], entries[i]);
+      if (ok && entries.length === seen.length) return last;
+      if (ok) core.fork(); /* 前に渡した状態は書き換えない */ else { core = replayCore(meta, opts || {}); key = k; seen = []; }
+      try { for (let i = seen.length; i < entries.length; i++) core.step(entries[i]); last = core.finish(); } catch (e) { core = null; throw e; }
+      seen = entries.slice(); return last;
+    };
   }
   // 試しの適用：複製の上で apply して結果の状態を返す（元の st は変えない）。O-113：複製は 1 回だけ（apply の巻き戻し用の複製は作らない）・ラウンドの表 hist は複製せず配列だけ写す（hist の行は足すだけで書き換えないので共有してよい）
   // O-115②：AI の試し用の速い経路。trialBase(st)＝ほかの人の状態を凍らせた写しを 1 回だけ作る（凍った人はそのまま使い回す）。tryFrom(base, a)＝手番の人（a.pid）と共有部だけ写し、ほかの人は凍った写しを共有して apply。ほかの人を書き換えようとしたら凍結で TypeError になるので、丸ごと写す tryApply でやり直す＝結果は tryApply と同じ。返す状態のほかの人は凍ったまま＝評価にだけ使う（ほかの処理に渡す前は bot の thaw で写す）
@@ -1908,7 +1932,7 @@
       TRT: R.traitShared ? '形質獲得：共用（排他なし）。形質プールのカードをクリック。先駆＝強・追随＝弱。' + (R.traitHalfFloor ? 'コストの下限＝元コストの半分（切上）' : '') : '形質獲得：形質プールのカードをクリック（1ラウンド1人）',
       AMP: R.amplify ? `増幅：E${R.amplify.E || 0} を払い、器官1つの効果を以後2倍（1人1回・ワーカー）。対象＝${ampTargetText(st)}。持っている器官に使うほか、形成のときに「形成と同時に増幅」を選べば手番1つで済む` : '', BST: R.burst ? `急速形成：同じ系統の器官を 2〜${R.burst.max || 3} 枚、形態の順に続けて形成（${R.burstMul ? `1 枚目は 1 枚の額・2 枚目から ${R.burstMul} 倍` : `${R.organCumulative ? (R.burstFirstDiff ? '1 枚目は通常どおり〔形成済みの続きなら差額〕・2 枚目からは定価' : '各々の定価（差額払いにならない）') : '各々の値段'}と追随の代償`}・形成時効果あり・ワーカー 1）。系統完成を 1 手で` : '', TRT2: `形質獲得（割増枠）：通常コスト＋E${st.round}`, GEM: R.tribute && R.tribute.flatG ? `献上（遺伝子）：G${sc(st, R.tribute.flatG)}→${tribOutText(st, 'G')}。${R.tributeOnceGame ? '' : '共用・'}${tribLimitText(st)}${R.intelRewards === 'learn' ? '（研究で何度でも）' : ''}` : `宝石セット：G(${sc(st, 10)}−形質数×${sc(st, 1)}・下限${sc(st, 5)}${R.gemsetEscalate ? '・購入ごとに+' + R.gemsetEscalate : ''})→祝福+1（自分専用）${R.gemsetShared ? '。共用（排他なし）' : '。1ラウンド1人'}`,
       TE: R.tribute ? `恩寵枠（エネルギー）：E${sc(st, R.tribute.slots.TE.E)}→祝福+1。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TP: R.tribute ? `恩寵枠（個体数）：P${sc(st, R.tribute.slots.TP.P)}→祝福+1。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TR: R.tribute ? `恩寵枠（宝石）：E${sc(st, R.tribute.slots.TR.E)}+P${sc(st, R.tribute.slots.TR.P)}→痕跡+1（先駆なし）。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '',
-      TO: R.tribute && R.toLineage ? `器官の恩寵：系統 1 つを、${R.organCumulative ? '1 段目の定価 1 回' : `E${(R.organCost || G.ORGAN_COST)[0][0]}+G${(R.organCost || G.ORGAN_COST)[0][1]} を 1 回払う`}だけで 3 段目まで形成（追随の代償なし・形成時効果あり・系統完成も判定。既に 1〜2 枚持つ系統にも使え、払うのは ${R.organCumulative ? '1 段目の定価' : `E${(R.organCost || G.ORGAN_COST)[0][0]}+G${(R.organCost || G.ORGAN_COST)[0][1]}`} 1 回）。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : R.tribute ? `器官の恩寵：器官の場から器官1枚を無料で形成（追随の代償なし・形成時効果あり・系統内は形態の順）。同じ手番にもう1枚を半額で形成してよい。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TT: R.tribute ? `形質の恩寵：G${sc(st, (R.tribute.slots.TT || {}).G || 0)}を払い、形質プールから形質を${(R.tribute.slots.TT || {}).n || 2}枚まで無料で取得（強が残っていれば強）。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TA: R.tribute ? `錬金：手持ちの宝石の色を${(R.tribute.slots.TA || {}).n || 2}個まで替える（コンボ・審判は替えた後の色で数える）。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TB: R.tribute ? `神の加護：置いたとき資源枠1つをその場で実行（使用済みでも可・埋まらない・獲得量${(R.tribute.slots.TB || {}).mul || 2}倍${(R.tribute.slots.TB || {}).instantVg && R.finalSlotVg && !R.finalSlotVg.noBoost ? '・最終ラウンドの祝福+1 も付く' : ''}）。さらにワーカーを置いたこのラウンドの残りの手番、自分の資源枠（占有盤の資源獲得）の獲得量が${(R.tribute.slots.TB || {}).mul || 2}倍（協調加算とコストはそのまま）。${(R.tribute.slots.TB || {}).lockBypass ? 'このあとこのラウンドは緊急進出・協調進出はできない。' : ''}先に置くほど強い。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TJ: R.tribute ? `進化の恩寵：進化を${(R.tribute.slots.TJ || {}).n || 2}回（同じトラックでも別でも）、E で払う分から合計 E${sc(st, (R.tribute.slots.TJ || {}).disc || 0)}引く（E の支払いがない段には効かない）。ワーカー必須・報酬は通常どおり。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TAL: R.tribute && (R.tribute.slots.TAL || {}).pair ? `祭壇の恩寵：祭壇の手を 1 回、半額で払う（${R.altar ? ALTAR_KEYS.filter(k => R.altar.cost[k] !== undefined).map(k => (k === 'coop' ? '協調' : k === 'L' ? '生命核' : k) + Math.ceil(R.altar.cost[k] / 2)).join('／') : ''}）。払える口は通常の祭壇の手と同じ（${R.altarDouble ? (R.altarDouble.adjacent ? '隣り合う 2 口まで' : '2 口まで') : '1 口'}・1 口でもよい）。報酬は通常の祭壇と同じ（その個数目の祝福）。祭壇の手の回数には数えない。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : R.tribute ? `祭壇の恩寵：自分の祭壇の、まだ払っていない払い口 1 つを半額で払う（${R.altar ? ALTAR_KEYS.filter(k => R.altar.cost[k] !== undefined).map(k => (k === 'coop' ? '協調' : k === 'L' ? '生命核' : k) + Math.ceil(R.altar.cost[k] / 2)).join('／') : ''}）。報酬は通常の祭壇と同じ（その個数目の祝福）。祭壇の手の回数には数えない。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TLF: R.tribute ? `命の恩寵：生命核+${((R.tribute.slots || {}).TLF || {}).L || 3}（払いなし）。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TBR: R.tribute && btR(R).both && R.breedTrib.normal ? `繁殖の恩寵：繁殖を${breedTribJp(R)}${/\d$/.test(breedTribJp(R)) ? ' ' : ''}で進める。P${breedTribCost(R, 'P', 0)} で 1 段・生命核${breedTribCost(R, 'L')} で 1 段（P の段・生命核の段それぞれ 1 段まで）。通常の繁殖とは別。ワーカー必須。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` /* O-75（2026-11-20 ユーザー）：誰にでも当てはまることだけ。増殖暴走の例外は選択欄の付記に持ち主だけ 1 行（ui.js） */ : R.tribute && btR(R).both ? `繁殖の恩寵：繁殖を${breedTribJp(R)}${/\d$/.test(breedTribJp(R)) ? ' ' : ''}で進める。P${breedTribCost(R, 'P', 0)} で 1 段・生命核${breedTribCost(R, 'L')} で 1 段。${R.breedTrib.normal ? `段数と割引は通常の繁殖と同じ（増殖暴走の強なら P の段・生命核の段をそれぞれ 2 段まで＝最大 4 段。増殖暴走の弱（または無し）のときは P の段・生命核の段がそれぞれ 1 段まで（合わせて 2 段）。${R.mbBreedDiscWeak !== undefined ? `増殖暴走の弱なら P の 1 段は P${Math.ceil(Math.max(sc(st, 10), R.breed[0] - R.mbBreedDiscWeak) * btR(R).num / btR(R).den)}＝（定価 ${R.breed[0]} − 弱の割引 ${R.mbBreedDiscWeak}）の ${btR(R).num}/${btR(R).den}・生命核の段に割引なし` : '弱なら P の段が割引後の 2/3'}）。残りの段を超えない` /* O-72（2026-11-20 ユーザー）：増殖暴走の弱のときの額を付記に */ : '片方だけでも両方（2 段）でもよい（残りが 1 段なら片方だけ）'}。通常の繁殖とは別（同じラウンドに通常の繁殖もできる）。ワーカー必須。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : R.tribute ? `繁殖の恩寵：繁殖を 1 段進める。値段はその段の定価の半額（P${Math.ceil(R.breed[0] / 2)}${R.breedL ? ` または生命核${Math.ceil(R.breedL / 2)}` : ''}）。通常の繁殖とは別（同じラウンドに通常の繁殖もできる）。ワーカー必須。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '',
+      TO: R.tribute && R.toLineage ? `器官の恩寵：系統 1 つを、${R.organCumulative ? '1 段目の定価 1 回' : `E${(R.organCost || G.ORGAN_COST)[0][0]}+G${(R.organCost || G.ORGAN_COST)[0][1]} を 1 回払う`}だけで 3 段目まで形成（追随の代償なし・形成時効果あり・系統完成も判定。既に 1〜2 枚持つ系統にも使え、払うのは ${R.organCumulative ? '1 段目の定価' : `E${(R.organCost || G.ORGAN_COST)[0][0]}+G${(R.organCost || G.ORGAN_COST)[0][1]}`} 1 回）。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : R.tribute ? `器官の恩寵：器官の場から器官1枚を無料で形成（追随の代償なし・形成時効果あり・系統内は形態の順）。同じ手番にもう1枚を半額で形成してよい。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TT: R.tribute ? `形質の恩寵：G${sc(st, (R.tribute.slots.TT || {}).G || 0)}を払い、形質プールから形質を${(R.tribute.slots.TT || {}).n || 2}枚まで無料で取得（強が残っていれば強）。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TA: R.tribute ? `錬金：手持ちの宝石の色を${(R.tribute.slots.TA || {}).n || 2}個まで替える（コンボ・審判は替えた後の色で数える）。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TB: R.tribute ? `神の加護：置いたとき資源枠1つをその場で実行（使用済みでも可・埋まらない・獲得量${(R.tribute.slots.TB || {}).mul || 2}倍${(R.tribute.slots.TB || {}).instantVg && R.finalSlotVg && !R.finalSlotVg.noBoost ? '・最終ラウンドの祝福+1 も付く' : ''}）。さらにワーカーを置いたこのラウンドの残りの手番、自分の資源枠（占有盤の資源獲得）の獲得量が${(R.tribute.slots.TB || {}).mul || 2}倍（協調加算とコストはそのまま）。${(R.tribute.slots.TB || {}).lockBypass ? 'このあとこのラウンドは緊急進出・協調進出はできない。' : ''}先に置くほど強い。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TJ: R.tribute ? `進化の恩寵：進化を${(R.tribute.slots.TJ || {}).n || 2}回（同じトラックでも別でも）、E で払う分から合計 E${sc(st, (R.tribute.slots.TJ || {}).disc || 0)}引く（E の支払いがない段には効かない）。ワーカー必須・報酬は通常どおり。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TAL: R.tribute && (R.tribute.slots.TAL || {}).pair ? `祭壇の恩寵：祭壇の手を 1 回、半額で払う（${R.altar ? ALTAR_KEYS.filter(k => R.altar.cost[k] !== undefined).map(k => (k === 'coop' ? '協調' : k === 'L' ? '生命核' : k) + Math.ceil(R.altar.cost[k] / 2)).join('／') : ''}）。払える口は通常の祭壇の手と同じ（${R.altarDouble ? (R.altarDouble.adjacent ? '隣り合う 2 口まで' : '2 口まで') : '1 口'}・1 口でもよい）。報酬は通常の祭壇と同じ（その個数目の祝福）。祭壇の手の回数には数えない。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : R.tribute ? `祭壇の恩寵：自分の祭壇の、まだ払っていない払い口 1 つを半額で払う（${R.altar ? ALTAR_KEYS.filter(k => R.altar.cost[k] !== undefined).map(k => (k === 'coop' ? '協調' : k === 'L' ? '生命核' : k) + Math.ceil(R.altar.cost[k] / 2)).join('／') : ''}）。報酬は通常の祭壇と同じ（その個数目の祝福）。祭壇の手の回数には数えない。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TLF: R.tribute ? `命の恩寵：生命核+${((R.tribute.slots || {}).TLF || {}).L || 3}（払いなし）。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '', TBR: R.tribute && btR(R).both && R.breedTrib.normal ? `繁殖の恩寵：繁殖を${breedTribJp(R)}${/\d$/.test(breedTribJp(R)) ? ' ' : ''}で進める。P${breedTribCost(R, 'P', 0)} で 1 段・生命核${breedTribCost(R, 'L')} で 1 段（段数は通常の繁殖と同じ）。通常の繁殖とは別。ワーカー必須。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` /* O-75（2026-11-20 ユーザー）：誰にでも当てはまることだけ。増殖暴走の例外は選択欄の付記に持ち主だけ 1 行（ui.js） */ : R.tribute && btR(R).both ? `繁殖の恩寵：繁殖を${breedTribJp(R)}${/\d$/.test(breedTribJp(R)) ? ' ' : ''}で進める。P${breedTribCost(R, 'P', 0)} で 1 段・生命核${breedTribCost(R, 'L')} で 1 段。${R.breedTrib.normal ? `段数と割引は通常の繁殖と同じ（増殖暴走の強なら P の段・生命核の段をそれぞれ 2 段まで＝最大 4 段。増殖暴走の弱（または無し）のときは P の段・生命核の段がそれぞれ 1 段まで（合わせて 2 段）。${R.mbBreedDiscWeak !== undefined ? `増殖暴走の弱なら P の 1 段は P${Math.ceil(Math.max(sc(st, 10), R.breed[0] - R.mbBreedDiscWeak) * btR(R).num / btR(R).den)}＝（定価 ${R.breed[0]} − 弱の割引 ${R.mbBreedDiscWeak}）の ${btR(R).num}/${btR(R).den}・生命核の段に割引なし` : '弱なら P の段が割引後の 2/3'}）。残りの段を超えない` /* O-72（2026-11-20 ユーザー）：増殖暴走の弱のときの額を付記に */ : '片方だけでも両方（2 段）でもよい（残りが 1 段なら片方だけ）'}。通常の繁殖とは別（同じラウンドに通常の繁殖もできる）。ワーカー必須。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : R.tribute ? `繁殖の恩寵：繁殖を 1 段進める。値段はその段の定価の半額（P${Math.ceil(R.breed[0] / 2)}${R.breedL ? ` または生命核${Math.ceil(R.breedL / 2)}` : ''}）。通常の繁殖とは別（同じラウンドに通常の繁殖もできる）。ワーカー必須。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '',
       TST: R.tribute && (R.tribute.slots || {}).TST ? `星の恩寵：${G.STAR_NAME}を 1 段進める。着く段の${G.STAR_CARD_NAME}の 2 種のうち好きな 1 種だけを定価で払う（Lv6 にも入れる・報酬と先駆は普段どおり）。ワーカー必須。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '',
       TCU: R.tribute && (R.tribute.slots || {}).TCU ? `淘汰の恩寵：P${R.tribute.slots.TCU.P || 100} を払い、異なる淘汰 ${R.tribute.slots.TCU.n || 2} 種を続けて行う（淘汰の枠には入らない＝使用済みでも・このラウンドに打った種類でもよい・2 人目の払いなし。値引きの札は効かない。代謝の P の返り・消化核は回数ぶん）。ラウンド${R.tribute.openRound || 6}から・1ラウンド1人` : '',
       BRD: R.coef2 ? `繁殖：${R.breed.map((c, i) => `P${c}→×${(R.coef2.breedBase || 3) + i + 1}`).join('／')}（繁栄度＝痕跡に掛ける）${R.breedL ? `。生命核${R.breedL}でも払える（身体の投入回数に数える）` : ''}${R.mbMode === 'multi' ? '。P 払いの段と生命核払いの段を同時に行ってよい（それぞれ 1 段・増殖暴走の強で 2 段）' : ''}` : `繁殖：P${R.breed[0]}→×4／P${R.breed[1]}→×5${R.breedL ? `。生命核${R.breedL}でも払える（身体の投入回数に数える）` : ''}。係数の上限×7`,
@@ -2047,6 +2071,6 @@
 
   G.metaCompat = (m) => (m && m.preAll === undefined ? Object.assign({}, m, { preAll: 0 }) : m); // 2026-11-30：画面で作る卓の meta には preAll: 1 が入る。無い保存（前の版）は前の決まり（収入時の選択は本人の手番の頭）で再生する。テスト・計測のスクリプトは meta に無くても新しい決まり
   Object.assign(G, { boonText, boonOrganOpts, BOON_CARD, boonCardText, boonEP, starTopGems, BOON_TRACKS, boonTrackName, boonItemText, boonMultiLeft, starProsN, starGemN, starFollowOk }); // O-190 開拓の報酬
-  Object.assign(G, { formOk, burstSeqs, recurOpts, prayReady, prayCan, prayCost }); // O-227（T71）
+  Object.assign(G, { replayer, flipNo, formOk, burstSeqs, recurOpts, prayReady, prayCan, prayCost }); // O-227（T71）
   Object.assign(G, { trialFixText, usedMsg, isBasic, organCountX, startRound, mimicCostE: (p) => !p || !p.mimic || p.mimic === 'free' ? 0 : sc(p, parseInt(String(p.mimic).slice(1), 10) || 3), coopCost, oracleCard, nnLins, nySteps, ngCost, dvPerm, can3, multiTop, multiPlan, altarHalfCost, toLinCost, breedHalfCost, breedTribCost, breedTribJp, breedTribMax, breedTribP, noLateTxt, starOn, starLvText, starTop, starJumpLv, starJumpCost, starJumpOpts, starCardName, starCost, starCostText, starGem, starFirstDef, starFirstGem, starIsFirst, starProsOk, starPlan, prosRoom, breedLeft, lateFee, STAR_MAX, trialKey, trialCost, trialGem, trialDone, trialCount, altarCount, altarCost, altarNextVg, altarAdj, ALTAR_KEYS, ALTAR_JP, advanceTrack, gateCount, traitCountC, traitCountI, intelCnt6, slotAmt, incomeNow, lineageCount, cxDisc, restoreE, ampE, lineageDone, altFuelP, traitText, stepCostDouble, stepCostTriple, tribVg, tribReal, tribOutText, nrTwoLeft, breedMaxN, tribLimitText, ampOk, ampTargetText, tribOpenRound: (st) => (RS(st).tribute || {}).openRound || 6, tribSlots, sc, txt, coefB, coefC, mimicOptions, gSlotCost, traitPool, traitPoolView, traitSortView, baseTraitCost, armTraitOptions, speciesInfo, handSize, slotText, slotTip, previewGain, gainText, trackRewardText, gateLabel, gateShort, gateNote, applyEntry, rebuild, tryApply, trialBase, tryFrom, surelyIllegal, flSwapMax, reachedMilestones, newGame, chooseSpecies, chooseStartTrait, draftCards, finishSetup, apply, undo, undoRound, score, realGems, coef, virtualGems, stepCost, lv6CostText, lv6Preview, lv6PayDef, organCost, traitCost, massCost, breedCost, gemsetPrice, pbCost, pbGain, pbBase, pbAdd, mmMax, mmGainOf, flippable, mutOpts, massRet, mmForm, retForm, scanCandidates, income, availability, slotUsedBy, bypassable, coopBypassable, gateReq, autoLv, summaryRow, comboNames, organ, trait, lineageCount, cur, P, clone });
 })((typeof window !== 'undefined' ? window : globalThis).G1 = (typeof window !== 'undefined' ? window : globalThis).G1 || {});

@@ -3,21 +3,15 @@
 //   個人ボード：左に縦長の肖像の札（下に紋と種族名）／他プレイヤーの行：丸い顔／上の手番順：紋
 // 絵＝../illustrations/species_<種族>_tall.jpg・species_<種族>.png・emblem_<種族>.png（Gemini で作った s171・s172・s245・s234・紋 s109）
 (function () {
-  var NAME = { '光翼類': 'wing', '九腕知性体': 'arm', '万列協和衆': 'ant', '群泳双盤': 'manta' };
   var LABEL = { wing: '光翼類', arm: '九腕知性体', ant: '万列協和衆', manta: '群泳双盤' };
   var ART = '../illustrations/';
   function img(src, cls) { var i = document.createElement('img'); i.className = cls; i.alt = ''; i.decoding = 'sync'; /* 描き直しのたびに作り直すので、読み込み済みの絵がその場で出るように（O-126 と同じ） */ i.src = ART + src; return i; }
-  function players() {
-    var P = {};
-    document.querySelectorAll('.panel.others .orow').forEach(function (r) { var m = r.textContent.match(/P(\d)（([^・）]+)/); if (m && NAME[m[2]]) P[+m[1] - 1] = NAME[m[2]]; });
-    document.querySelectorAll('.panel.player h3').forEach(function (h) { var m = h.textContent.match(/P(\d)（([^）]+)）/); if (m && NAME[m[2]]) P[+m[1] - 1] = NAME[m[2]]; });
-    return P;
-  }
+  // 種族は ui.js が data-sp に書く（2026-12-25：前は「P1（光翼類）」の字から読んでいて、名前を変えた人の肖像・顔・紋が出なかった）
+  function sp(el) { var k = el.getAttribute('data-sp'); return LABEL[k] ? k : null; }
   function apply() {
-    var P = players();
     // 個人ボード：縦長の肖像の札
     document.querySelectorAll('.panel.player').forEach(function (pn) {
-      var h = pn.querySelector('.phead h3'); var m = h && h.textContent.match(/P(\d)（([^）]+)）/); var k = m && NAME[m[2]]; if (!k) return;
+      var k = sp(pn); if (!k) return;
       var card = pn.querySelector(':scope > .ptport');
       if (card && card.getAttribute('data-sp') === k) return;
       if (card) card.remove();
@@ -29,13 +23,13 @@
     });
     // 他プレイヤーの行：丸い顔
     document.querySelectorAll('.panel.others .orow').forEach(function (r) {
-      var m = r.textContent.match(/P(\d)（([^・）]+)/); var k = m && NAME[m[2]]; if (!k) return;
+      var k = sp(r); if (!k) return;
       var f = r.querySelector(':scope > .ptface'); if (f && f.getAttribute('data-sp') === k) return; if (f) f.remove();
       f = img('species_' + k + '.png', 'ptface'); f.setAttribute('data-sp', k); r.insertBefore(f, r.firstChild);
     });
     // 上の手番順：紋
     document.querySelectorAll('#hdr .order .chip').forEach(function (c) {
-      var m = c.textContent.match(/P(\d)/); var k = m && P[+m[1] - 1]; if (!k) return;
+      var k = sp(c); if (!k) return;
       var e = c.querySelector(':scope > .ptchip'); if (e && e.getAttribute('data-sp') === k) return; if (e) e.remove();
       e = img('emblem_' + k + '.png', 'ptchip'); e.setAttribute('data-sp', k); c.insertBefore(e, c.firstChild);
     });

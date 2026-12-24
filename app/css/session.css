@@ -1,0 +1,23 @@
+/* 対局のまわり（2026-12-25）：続きからの一覧・対局中のメモ・接続の印・番の知らせ・結果の時間 */
+.resume .rsrow { display:flex; gap:6px; margin:5px 0; }
+.resume .rsopen { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; padding:8px 12px; text-align:left; }
+.resume .rsopen b { overflow-wrap:anywhere; } .resume .rsopen small { opacity:.75; font-size:12px; }
+.resume .rsdel { flex:none; width:40px; min-width:40px; padding:0; font-size:16px; opacity:.7; }
+.resume .rsmore { margin-top:2px; font-size:12px; padding:4px 12px; }
+.memorow { display:flex; gap:6px; margin:0 0 6px; } .memorow .memoin { flex:1; min-width:0; font-size:13px; padding:4px 8px; } .memorow button { flex:none; padding:2px 12px; font-size:12px; }
+.log .l.memo { background:rgba(201,162,74,.16); border-radius:4px; font-weight:600; overflow-wrap:anywhere; } .log .l.memo .mk { margin-right:4px; }
+html #hdr .pill.off, html[data-skin] #hdr .pill.off { background:#b32d2e; color:#fff; box-shadow:none; }
+#hdr .order .chip.away { opacity:.6; outline:1px dashed currentColor; outline-offset:-2px; }
+.turnbar .asknt { margin-left:8px; font-size:12px; padding:2px 10px; white-space:nowrap; }
+.result .restime { margin:8px 0; font-size:13px; }
+@media (max-width:600px) { .memorow .memoin { font-size:16px; } .memorow button { min-height:36px; } } /* 16px 未満だと iOS が入力時に拡大する */
+.result { max-width:900px; margin:12px auto; padding:0 14px; } .result > table, .result .hist table { max-width:100%; } .result .hist { overflow-x:auto; } .result > table tr:nth-child(2) td { font-weight:700; }
+.result .chart { max-width:100%; height:auto; }
+.memorow .memoin { border:1px solid rgba(127,140,150,.55); border-radius:10px; background:rgba(255,255,255,.75); color:inherit; } [data-theme="dark"] .memorow .memoin { background:rgba(0,0,0,.28); }
+.recbox .recbtn { display:flex; align-items:baseline; gap:12px; width:100%; margin:6px 0; padding:9px 14px; text-align:left; } .recbox .recbtn small { opacity:.75; }
+.frow.pickrow { display:block; } .picks { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; } .picks button { padding:7px 12px; } .picks button.on { background:#2f6fdd; color:#fff; border-color:transparent; } .frow.pickrow .desc { white-space:pre-line; display:block; text-align:left; margin:0; }
+.modal-box button:disabled { opacity:.45; cursor:not-allowed; }
+.setupfield { margin-top:18px; } .setup:has(> .setupfield) { max-width:1100px; } .setupfield .grid { display:block; padding:0; }
+@media (max-height:520px) { html #hdr, html[data-skin] #hdr { position:static; } } /* 横向きの携帯：貼りつくヘッダが画面の 8 割を覆っていた */
+/* 絵の横に祭壇を置くとき、払い口の額が枠からはみ出さないように見出しを上の行へ */
+html .panel.player.hasport .pbrow.altars { grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; } html .panel.player.hasport .pbrow.altars > b { grid-column:1 / -1; max-width:none; } html .panel.player.hasport .pbrow.altars > .slot.altar { padding-left:3px; padding-right:3px; }
