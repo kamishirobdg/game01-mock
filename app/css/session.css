@@ -19,6 +19,13 @@ html #hdr .pill.off, html[data-skin] #hdr .pill.off { background:#b32d2e; color:
 .modal-box button:disabled { opacity:.45; cursor:not-allowed; }
 .setupfield { margin-top:18px; } .setup:has(> .setupfield) { max-width:1100px; } .setupfield .grid { display:block; padding:0; }
 .preview .oratog button { pointer-events:auto; } .setupfield .preview :is(button, .node) { pointer-events:auto; } .setupfield .preview :is(.slot, .ocard, .tcard, .node) { cursor:help; } /* 準備の画面の場は見るだけ：神託／恩寵の切り替えと、押して説明を見るのは効かせる */
+/* 初期形質の選択：形質プールと同じ札を、選べるものだけ並べる */
+.setup > .grid:has(> .tpick) { display:block; padding:0; } .tpick > .panel { background:none; border:0; box-shadow:none; padding:0; margin:0; }
+html[data-board] #app .setup > .grid:has(> .tpick) { padding:0; }
+html[data-board] #app .grid .col.shared.tpick { width:auto; height:auto; margin:0; zoom:max(1, var(--bz, 1)); background:none; border:0; box-shadow:none; } html[data-board] #app .grid .col.shared.tpick::before, html[data-board] #app .grid .col.shared.tpick::after { content:none; }
+html[data-board] #app .grid .col.shared.tpick > .panel { position:static !important; width:auto !important; height:auto !important; padding:0 !important; background:none; border:0; box-shadow:none; }
+html[data-board] #app .grid .col.shared.tpick > .panel > .tgrid { grid-template-columns:repeat(auto-fill, minmax(256px, 1fr)) !important; grid-template-rows:none !important; grid-auto-flow:row !important; gap:6px 8px !important; }
+@media (max-width:767px) { html[data-board] #app .grid .col.shared.tpick .tcard > b { padding-left:9px; } }
 /* 盤の表示：場を画面いっぱいの幅に（盤の倍率は画面の幅で決まるので、1100px の枠には入らない）・上の選ぶ札は横に並べる */
 html[data-board] .setup:has(> .setupfield) { max-width:none; margin:12px; padding:14px 12px; } html[data-board] .setupfield { margin:10px -13px 0; } html[data-board] .setupfield > h3 { margin-left:14px; } html[data-board] #app .setupfield > .grid { padding:0; }
 @media (min-width:1000px) { html[data-board] .setup:has(> .setupfield) { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px 10px; } html[data-board] .setup:has(> .setupfield) > :not(.bigbtn) { grid-column:1 / -1; } html[data-board] .setup:has(> .setupfield) > .bigbtn { margin:0; } }

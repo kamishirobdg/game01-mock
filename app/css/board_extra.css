@@ -31,14 +31,14 @@ html[data-board] #app .grid {
 /* ---------- 3 恩寵の面は中央の三角に（開く前は薄く・鍵の印のまま）。神託のある卓も無い卓も同じ（2026-12-07・配置 3-B で中央の上の帯がなくなるため、神託の無い卓も中央へ） ---------- */
 html[data-board] #app .grid {
   .panel.excl:has(.sgroup > .glabel):not(:has(.sgroup.oraface)) > .coresp { display:none; }
-  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .glabel { left:172px !important; top:262px !important; width:200px !important; height:auto !important; padding:0 !important; border:0 !important; background:none !important; text-align:center; line-height:24px !important; z-index:5; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .glabel { left:172px !important; top:290px !important; width:200px !important; height:auto !important; padding:0 !important; border:0 !important; background:none !important; text-align:center; line-height:24px !important; z-index:5; }
   .panel.excl .sgroup:has(> .glabel):not(.oraface) > .glabel::after { content:none; }
   .panel.excl .sgroup:has(> .glabel):not(.oraface) > .glabel .oratog { --otg:24px; }
   .panel.excl .sgroup:has(> .glabel):not(.oraface) > .glabel .oratog button { height:22px; padding:0 9px; font-size:11px; }
-  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot { scale:.9; z-index:4; width:112px !important; height:98px !important; margin:-49px 0 0 -56px !important; pointer-events:auto !important; }
-  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot:nth-of-type(1) { left:272px !important; top:340px !important; }
-  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot:nth-of-type(2) { left:222px !important; top:427px !important; }
-  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot:nth-of-type(3) { left:322px !important; top:427px !important; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot { scale:.88; z-index:4; width:112px !important; height:98px !important; margin:-49px 0 0 -56px !important; pointer-events:auto !important; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot:nth-of-type(1) { left:272px !important; top:360px !important; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot:nth-of-type(2) { left:222px !important; top:447px !important; }
+  .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot:nth-of-type(3) { left:322px !important; top:447px !important; }
   .panel.excl .sgroup:has(> .glabel):not(.oraface) > .slot.locked { opacity:1; filter:drop-shadow(0 3px 4px rgba(0,0,0,.5)) saturate(.6) brightness(.92); } /* 2026-12-25 ユーザー「恩寵の確認は出来る必要がある」：開く前も字が読める濃さに（開く前の印は赤い鍵の丸） */
 }
 
@@ -73,10 +73,10 @@ html[data-board] #app .grid {
   .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:nth-child(2 of :not(.now)) { left:150px; top:152px; translate:-50% 0; } /* 下（丸と下の 2 つの六角の間・真ん中に） */
   .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc:nth-child(3 of :not(.now)) { left:225px; top:54px; }  /* 右 */
   .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.past { opacity:.6; filter:grayscale(.6); }
-  /* 今のラウンドの神託が無いとき（準備の画面・R5）：丸の中に 4 枚。切り替え（神託／恩寵）は丸の上に＝前は上の帯に残り、盤の外に出ていた */
-  .panel.excl .sgroup.oraface:not(:has(.orc.now)) > .glabel { left:172px !important; top:296px !important; width:200px !important; height:auto !important; padding:0 !important; border:0 !important; background:none !important; text-align:center; line-height:24px !important; z-index:3; }
-  .panel.excl .sgroup.oraface:not(:has(.orc.now)) > .glabel .oratog { --otg:24px; }
-  .panel.excl .sgroup.oraface:not(:has(.orc.now)) > .glabel .oratog button { height:22px; padding:0 9px; font-size:11px; }
+  /* 切り替え（神託／恩寵）：神託の面でも恩寵の面でも同じ所＝上の 2 つの六角の下端（287）と、中央の表示の上端（神託の丸 321・恩寵の枠 317）の間（2026-12-25 ユーザー「位置が変わる・タイルに被るのは好ましくない」） */
+  .panel.excl .sgroup.oraface > .glabel { left:172px !important; top:290px !important; width:200px !important; height:auto !important; padding:0 !important; border:0 !important; background:none !important; text-align:center; line-height:24px !important; z-index:3; }
+  .panel.excl .sgroup.oraface > .glabel .oratog { --otg:24px; }
+  .panel.excl .sgroup.oraface > .glabel .oratog button { height:22px; padding:0 9px; font-size:11px; }
   .panel.excl:has(.sgroup.oraface > .oracle > .orc):not(:has(.sgroup.oraface .orc.now)) > .coresp { display:none; }
   .panel.excl .sgroup.oraface:not(:has(.orc.now)) > .oracle { left:197px !important; top:325px !important; width:150px !important; height:150px !important; box-sizing:border-box; padding:24px 0 8px !important; display:grid !important; grid-template-columns:repeat(2, auto) !important; grid-auto-rows:42px; gap:5px; justify-content:center; align-content:center; border-radius:50%; z-index:2;
     background:radial-gradient(circle at 50% 38%, #3a3112 0, #1a160a 62%, #0c0a05 100%); border:2px solid rgba(232,207,122,.6); box-shadow:0 0 0 4px rgba(0,0,0,.55); }

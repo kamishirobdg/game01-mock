@@ -17,7 +17,7 @@
     return b;
   }
   function legend() {
-    var pn = document.querySelector('#app .grid .tgrid'); pn = pn && pn.parentElement; if (!pn || pn.querySelector(':scope > .whenlg')) return;
+    var pn = document.querySelector('#app .grid .col.shared:not(.tpick) .tgrid'); pn = pn && pn.parentElement; if (!pn || pn.querySelector(':scope > .whenlg')) return;
     var d = document.createElement('div'); d.className = 'whenlg'; d.setAttribute('aria-label', '効果の行の頭の印');
     WHEN.forEach(function (w) { var i = document.createElement('span'); i.className = 'wl'; i.appendChild(badge(w[0], w[1])); var t = document.createElement('span'); t.textContent = w[2]; i.appendChild(t); d.appendChild(i); });
     pn.appendChild(d);

@@ -504,7 +504,7 @@
     const old = roMsg; roMsg = '準備中（見るだけ）'; lookOnly = true;
     try {
       const f = h('div', { class: 'col shared preview' }, renderTracks(p, false), renderExcl(p, false), renderOrganField(p, false), renderTraitPool(p, false));
-      f.querySelectorAll(':is(.slot, .ocard, .tcard, .node)[title]').forEach(e => { const t = e.title.split('\n').filter(x => x !== '× ' + roMsg).join('\n'); e.title = t; if (t) e.dataset.otip = t; }); // 押すと説明が出る（携帯では記号の意味を見る手段がほかに無い）
+      f.querySelectorAll(':is(.slot, .ocard, .tcard, .node)[title]').forEach(e => { if (e.title) e.dataset.otip = e.title; }); // 押すと説明が出る（携帯では記号の意味を見る手段がほかに無い）
       return h('div', { class: 'setupfield' }, h('h3', null, 'この卓の場'), h('div', { class: 'grid ro' }, inScroll(f)));
     } finally { roMsg = old; lookOnly = false; }
   }
@@ -522,7 +522,9 @@
       const i = st.setupIdx; const pl = st.players[i];
       box.appendChild(h('h2', null, `${pl.name}（九腕知性体）：初期形質を1枚選択（${G.RULESETS[st.rules || 'v1'].basicMax ? '基本形質から・強' : `G${G.RULESETS[st.rules || 'v1'].armTraitMax || 4}以下`}）`));
       if (!mine(i)) { box.appendChild(h('p', { class: 'note' }, `${pl.name} の端末で選択中です`)); return box; }
-      G.traitSortView(st, G.armTraitOptions(st)).forEach(t => box.appendChild(h('button', { class: 'bigbtn', onclick: () => submit({ type: 'startTrait', pid: i, trait: t }) }, h('b', null, `${t} ${G.TRAITS[t].name}`), h('small', null, rtxt(G.traitText(st, t, true)) + (G.TRAITS[t].instant && G.RULESETS[st.rules || 'v1'].armFxR1 ? '（R1 の収入のとき）' : '')))));  // 2026-10-28：{n} を規模に合わせる
+      const at = t => rtxt(G.traitText(st, t, true)) + (G.TRAITS[t].instant && G.RULESETS[st.rules || 'v1'].armFxR1 ? '（R1 の収入のとき）' : ''); // 2026-10-28：{n} を規模に合わせる
+      const pick = async t => { if (await ask(`${t} ${G.TRAITS[t].name}`, [], { note: at(t), okLabel: 'この形質にする' })) submit({ type: 'startTrait', pid: i, trait: t }); };
+      box.appendChild(h('div', { class: 'grid ro' }, h('div', { class: 'col shared tpick' }, h('div', { class: 'panel' }, h('div', { class: 'tgrid' }, ...G.traitSortView(st, G.armTraitOptions(st)).map(t => traitTile(pl, t, () => pick(t), null)))))));  // 2026-12-25 ユーザー：文字だけの一覧でなく、形質プールと同じ札で、選べるものだけ
       box.appendChild(setupField(pl));
     } else if (st.setupStep === 'draft') {
       const order = st.setupOrder; const i = order[st.setupIdx]; const pl = st.players[i]; const need = G.handSize(st);
@@ -763,7 +765,7 @@
   function check(action) { try { G.tryApply(st, noSub(action)); return null; } catch (e) { return e.message; } }
   // O-208：ヘッダの版の横に数値セット。O-214：試遊セットは短い名前（T67 試遊A）・固定した札は title と押したときのトースト（スマホ）
   function verEl() { const R = st && st.rules ? G.RULESETS[st.rules] || {} : null; const fx = R && R.fix ? G.trialFixText(st.rules) : ''; const tt = R ? '数値セット：' + (R.name || st.rules) + (fx ? '／場の固定：' + fx : '') : null; return h('small', { class: 'ver', title: tt, onclick: fx ? () => toast(tt) : null }, 'v' + (G.VERSION || '') + (R ? ' ' + (R.short || st.rules.toUpperCase()) : '')); }
-  function actBtn(attrs, reason, ...kids) { if (isPast() || lookOnly) attrs.onclick = null; const b = h('button', attrs, ...kids); if (reason) { b.classList.add('na'); b.title = (b.title ? b.title + '\n' : '') + '× ' + reason; if (reason !== roMsg && !/の手番$/.test(reason)) G.Patch.bind(b, 'click', () => toast('× ' + reason, true), true); } return b; } // 2026-11-06 ユーザー指摘（T10-H3）：スマホではツールチップが見えず「暗いだけで理由が分からない」→ v3.69 で枠内に常時表示 → 2026-11-07 ユーザー指摘「選択したときに見えればよい。常時は邪魔」：押したときにトーストで出す（押した後の処理〔緊急発進のダイアログ等〕はそのまま続く）
+  function actBtn(attrs, reason, ...kids) { if (isPast() || lookOnly) attrs.onclick = null; const b = h('button', attrs, ...kids); if (reason) { b.classList.add('na'); /* 手番でない・見るだけのときは、効果の説明に理由を足さない（2026-12-25 ユーザー「意味がピンと来ない」） */ if (reason !== roMsg && !/の手番$/.test(reason)) b.title = (b.title ? b.title + '\n' : '') + '× ' + reason; if (reason !== roMsg && !/の手番$/.test(reason)) G.Patch.bind(b, 'click', () => toast('× ' + reason, true), true); } return b; } // 2026-11-06 ユーザー指摘（T10-H3）：スマホではツールチップが見えず「暗いだけで理由が分からない」→ v3.69 で枠内に常時表示 → 2026-11-07 ユーザー指摘「選択したときに見えればよい。常時は邪魔」：押したときにトーストで出す（押した後の処理〔緊急発進のダイアログ等〕はそのまま続く）
 
   // T4：社会トラック報酬から協調を外す（P／Wなし実行権）・知性Lv4＝形質-1
   const REW_SHORT_T4 = { social: { 2: 'P+{6}', 3: ['自由行動+1', 'P+{10}'], 4: '自由行動+1', 5: ['自由行動+2', '自由行動+1'] }, intel: { 4: '形質-{1}（恒久）' } };
@@ -862,7 +864,7 @@
         if (l > 1) { const RSx = RS0; const stepArr = ((t === 'body' && RSx.bodyStep) ? RSx.bodyStep : RSx.step).slice(); if (RSx.lv6E) stepArr[5] = RSx.lv6E; const gq0 = RSx.gates && RSx.gates[t][l] !== undefined; body.appendChild(h('div', { class: 'conn' }, h('span', null, '▶'), (l === 6 && G.lv6CostText(st, t) && fxOn() ? h('span', { class: 'fxsep', title: `Lv6はそのトラックの資源（${G.lv6CostText(viewP(p), t)}）で払う` }, ...Object.entries(G.lv6PayDef(st, t) || {}).filter(([k, v]) => v && ['E', 'G', 'L', 'coop'].includes(k)).map(([k, v]) => pcost(k, k === 'coop' ? G.coopCost(viewP(p), v, 'lv6') : v, v))) : l === 6 && G.lv6CostText(st, t) ? h('small', { title: `Lv6はそのトラックの資源（${G.lv6CostText(viewP(p), t)}）で払う（自動進化なし・${RS0.lv6Gems ? `先駆は痕跡+${RS0.lv6Gems.first}と祝福+1・追随は痕跡+${RS0.lv6Gems.later}` : '先駆は痕跡+1と祝福+1'}）` }, G.lv6CostText(viewP(p), t)) : fxOn() ? pcost('E', stepArr[l - 1]) : h('small', null, `${stepArr[l - 1]}E`)), gq0 ? h('small', { class: 'gate' + (fxOn() ? ' fxgate' : ''), title: `${G.gateLabel(st, t)}が${RSx.gates[t][l]}に達するとLv${l}へ自動で上がる${G.gateNote(st, t, l)}（Eを払って先に上がることもできる）` }, ...(fxOn() ? [G.FX.ic(GATE_IC[t]), `${RSx.gates[t][l]}${G.gateNote(st, t, l) ? '*' : ''}`] : [`${G.gateShort(st, t)}${RSx.gates[t][l]}${G.gateNote(st, t, l) ? '*' : ''}`])) : (l === 6 ? (G.lv6CostText(st, t) ? null : h('small', { class: 'gate', title: 'Lv6はEでのみ上がる（自動進化なし・先駆なし）' }, 'Eのみ')) : null))); }
         const isNext = l === nxt; const cost = isNext ? G.stepCost(p, t) : null; const r0 = rewShort(t, l); const r = Array.isArray(r0) ? r0.map(rtxt) : rtxt(r0);
         const gq = G.RULESETS[st.rules || 'v1'].gates && l === nxt ? G.gateReq(p, t) : null;
-        const node = h('div', { class: 'node' + (isNext ? ' next' : '') + (isNext && reason ? ' na' : '') + (l === 3 || l === 5 ? ' star' : '') + (l === hereLv ? ' here' : ''), title: `Lv${l}：${rtxt(G.trackRewardText(st, t, l)) || '開始'}${isNext ? `\nコスト ${l === 6 && G.lv6CostText(st, t) ? G.lv6CostText(viewP(p), t) + '（そのトラックの資源で払う）' : 'E' + cost + (RS0.noAlt ? '' : t === 'body' ? '／P' + cost * 3 : t === 'intel' ? '／G' + cost : '')}` : ''}${gq ? `\n${G.gateLabel(st, t)}が${gq.need}に達すると自動で上がる（現在${gq.have}）` : ''}${isNext && reason ? '\n× ' + reason : ''}`, onclick: isNext && can ? () => onTrack(p, t) : null });
+        const node = h('div', { class: 'node' + (isNext ? ' next' : '') + (isNext && can && reason ? ' na' : '') + (l === 3 || l === 5 ? ' star' : '') + (l === hereLv ? ' here' : ''), title: `Lv${l}：${rtxt(G.trackRewardText(st, t, l)) || '開始'}${isNext ? `\nコスト ${l === 6 && G.lv6CostText(st, t) ? G.lv6CostText(viewP(p), t) + '（そのトラックの資源で払う）' : 'E' + cost + (RS0.noAlt ? '' : t === 'body' ? '／P' + cost * 3 : t === 'intel' ? '／G' + cost : '')}` : ''}${gq ? `\n${G.gateLabel(st, t)}が${gq.need}に達すると自動で上がる（現在${gq.have}）` : ''}${isNext && can && reason ? '\n× ' + reason : ''}`, onclick: isNext && can ? () => onTrack(p, t) : null });
         node.appendChild(h('div', { class: 'node-lv' }, `Lv${l}`, (l === 3 || l === 5 || l === 6) ? ic('gem') : null)); // O-60：Lv4 の「↗」（廃止した越境効果の名残）は消した
         const fxl = fxOn() && l > 1 ? G.FX.lines(st, 'track', [t, l], 's') : null; const fxf = fxl ? rtxt(G.trackRewardText(st, t, l)) : null; // O-49：アイコン表示は効果の記号（先駆・追随は札）
         if (fxl) node.appendChild(h('div', { class: 'node-rew fxrew' }, ...(G.FX.trackSplit(st, t, l) ? [G.FX.render(fxl, fxf, '先'), G.FX.render(G.FX.lines(st, 'track', [t, l], 'w'), fxf, '追')] : [G.FX.render(fxl, fxf)])));
@@ -1082,17 +1084,21 @@
   }
   // グレーの理由を一目で：ok＝取得済み（緑）／lock＝未解放（縞）／no＝今は不可（赤・理由つき）
   function statusLine(kind, text) { if (kind === 'no') return null; /* O-66：今は不可の理由はカードの title と押したときの知らせに出す（赤い行は書かない） */ return kind ? h('small', { class: 'status ' + kind }, (kind === 'no' ? '× ' : '') + text) : null; }
+  function traitTile(p, id, onclick, reason, status) {
+    const noUp = G.RULESETS[st.rules || 'v1'].noUpgrade, t = G.TRAITS[id], c = G.traitCost(st, p, id), mine_ = G.trait(p, id);
+    const hd = h('div', { class: 'hd' }, h('span', { class: 'cost' }, mine_ ? (noUp ? '取得済' : `取得済→交換`) : (() => { const cw = G.traitCost(st, p, id, 0, 'force'); return [h('span', { class: 'tcs' + (c.strong ? '' : ' na'), title: c.strong ? `強の値段（いま払う額）` : '強は取れない（ほかの人が先に強で取得）' }, h('span', { class: 'tl' }, '強'), ic('G'), c.strong ? `${c.G}` : '―'), h('span', { class: 'tcw', title: '弱の値段（いま払う額）' }, h('span', { class: 'tl' }, '弱'), ic('G'), `${cw.G}`)]; })(), G.isBasic(st, id) ? h('span', { class: 'tbasic', title: '基本形質（強の値段が G20 以下）：無料で得る効果の対象' }, ic('basic')) : null), h('span', { class: 'sw ' + ((mine_ ? mine_.strong : c.strong) ? 'strong' : 'weak') }, mine_ ? (mine_.strong ? '強' : '弱') : G.RULESETS[st.rules || 'v1'].traitChoice ? (c.strong ? '強あり' : '弱のみ') : (c.strong ? '強' : '弱')));
+    return actBtn({ class: 'tcard' + (mine_ ? ' mine' : ''), 'data-slot': 'TC_' + id, title: `${id} ${t.name}\n強：${rtxt(G.traitText(st, id, true))}\n弱：${rtxt(G.traitText(st, id, false))}`, onclick }, reason,
+        hd, art(id), h('b', null, `${id} ${t.name}`, chgBadge(id)), ...(fxOn() && G.FX.lines(st, 'trait', id, 's') ? [G.FX.render(G.FX.lines(st, 'trait', id, 's'), rtxt(G.traitText(st, id, true)), '強'), G.FX.render(G.FX.lines(st, 'trait', id, 'w'), rtxt(G.traitText(st, id, false)), '弱')] : [h('small', null, `強：${rtxt(G.traitText(st, id, true))}`), h('small', null, `弱：${rtxt(G.traitText(st, id, false))}`)]), // O-49
+        ownersRow(p, id, 'trait'), status || null);
+  }
   function renderTraitPool(p, can) {
     const noUp = G.RULESETS[st.rules || 'v1'].noUpgrade;
     const box = h('div', { class: 'panel' }, h('h3', { title: `${G.traitPool(st).length}種・獲得は${G.RULESETS[st.rules || 'v1'].traitShared ? '共用' : '占有'}\n先駆＝強・追随＝弱（安い）。${(G.RULESETS[st.rules || 'v1'].traitCoef || [4, 8]).join('枚目・')}枚目で成熟度+1。` + (noUp ? '' : '取得済みをクリックで形質強化') }, '形質プール')); // O-66：見出しの補足は title へ
     const grid = h('div', { class: 'tgrid' });
     G.traitPoolView(st).forEach(id => {
-      const t = G.TRAITS[id]; const c = G.traitCost(st, p, id); const mine_ = G.trait(p, id); const first = st.shared.traitFirst[id];
+      const mine_ = G.trait(p, id);
       const pl = traitPlan(p) || {}; const reason = !can ? '他プレイヤーの手番' : mine_ ? null : check(Object.assign({ pid: p.id, type: 'trait', trait: id, useL: Math.min(Math.max(0, p.L - (pl.bypassL ? 1 : 0)), 3), res: 'E', track: 'body' }, pl));
-      const hd = h('div', { class: 'hd' }, h('span', { class: 'cost' }, mine_ ? (noUp ? '取得済' : `取得済→交換`) : (() => { const cw = G.traitCost(st, p, id, 0, 'force'); return [h('span', { class: 'tcs' + (c.strong ? '' : ' na'), title: c.strong ? `強の値段（いま払う額）` : '強は取れない（ほかの人が先に強で取得）' }, h('span', { class: 'tl' }, '強'), ic('G'), c.strong ? `${c.G}` : '―'), h('span', { class: 'tcw', title: '弱の値段（いま払う額）' }, h('span', { class: 'tl' }, '弱'), ic('G'), `${cw.G}`)]; })(), G.isBasic(st, id) ? h('span', { class: 'tbasic', title: '基本形質（強の値段が G20 以下）：無料で得る効果の対象' }, ic('basic')) : null), h('span', { class: 'sw ' + ((mine_ ? mine_.strong : c.strong) ? 'strong' : 'weak') }, mine_ ? (mine_.strong ? '強' : '弱') : G.RULESETS[st.rules || 'v1'].traitChoice ? (c.strong ? '強あり' : '弱のみ') : (c.strong ? '強' : '弱')));
-      grid.appendChild(actBtn({ class: 'tcard' + (mine_ ? ' mine' : ''), 'data-slot': 'TC_' + id, title: `${id} ${t.name}\n強：${rtxt(G.traitText(st, id, true))}\n弱：${rtxt(G.traitText(st, id, false))}`, onclick: () => onTrait(p, id) }, reason,
-        hd, art(id), h('b', null, `${id} ${t.name}`, chgBadge(id)), ...(fxOn() && G.FX.lines(st, 'trait', id, 's') ? [G.FX.render(G.FX.lines(st, 'trait', id, 's'), rtxt(G.traitText(st, id, true)), '強'), G.FX.render(G.FX.lines(st, 'trait', id, 'w'), rtxt(G.traitText(st, id, false)), '弱')] : [h('small', null, `強：${rtxt(G.traitText(st, id, true))}`), h('small', null, `弱：${rtxt(G.traitText(st, id, false))}`)]), // O-49
-        ownersRow(p, id, 'trait'), statusLine(mine_ ? 'ok' : reason && can ? 'no' : null, mine_ ? (noUp ? '取得済み' : '取得済み（クリックで上位へ交換）') : reason)));
+      grid.appendChild(traitTile(p, id, () => onTrait(p, id), reason, statusLine(mine_ ? 'ok' : reason && can ? 'no' : null, mine_ ? (noUp ? '取得済み' : '取得済み（クリックで上位へ交換）') : reason)));
     });
     box.appendChild(grid); return box;
   }
