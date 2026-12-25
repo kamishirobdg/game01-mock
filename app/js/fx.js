@@ -102,7 +102,7 @@
     if (kind === 'organ') s = (ov.organ || {})[id] || ORGAN[id];
     else if (kind === 'trait') { const a = (ov.trait || {})[id] || TRAIT[id]; s = a ? a[which === 'w' ? 1 : 0] : null; }
     else if (kind === 'track') { const [t, l] = id; const ox = ((ov.track || {})[t] || {})[l]; const x = ox !== undefined ? ox : TRACK[t] && TRACK[t][l]; s = Array.isArray(x) ? x[which === 'w' ? 1 : 0] : x; }
-    else if (kind === 'trib') { const R = R_(st); const TS = (R.tribute || {}).slots || {}; s = id === 'TBR' && (R.breedTrib || {}).both ? `! -P${G.breedTribCost(R, 'P', 0)} > i:breed ; ! -L${G.breedTribCost(R, 'L')} > i:breed …` : id === 'TAL' && (TS.TAL || {}).pair ? '! i:altar x2 i:adj ↓::½ …' : id === 'TO' && R.tribTip2 && R.toLineage && !R.organCumulative ? '! -organ i:form1 > i:lineage' /* O-198：得る側は 3 枚そろえた系統の絵 1 つ */ : id === 'TB' && TS.TB ? `! @rslot! i:usedslot${TS.TB.instantVg && R.finalSlotVg && !R.finalSlotVg.noBoost ? ' +bless1' : ''} … ; 巡 i:rslot x${TS.TB.mul || 2}${TS.TB.lockBypass ? ' %launch %coopadv' : ''}` : id === 'TJ' && TS.TJ ? `! i:up x${TS.TJ.n || 2} ↓:E:${G.sc(st, TS.TJ.disc || 0)}` : TRIB[id]; } // T39（O-68）：祭壇の恩寵 2 口・加護の倍率と祝福・進化の恩寵の値引きは数値セットから // T37（O-65）：P の段・生命核の段（両方で 2 段）
+    else if (kind === 'trib') { const R = R_(st); const TS = (R.tribute || {}).slots || {}; s = id === 'TBR' && (R.breedTrib || {}).both ? `! -P${G.breedTribCost(R, 'P', 0)} > i:breed ; ! -L${G.breedTribCost(R, 'L')} > i:breed …` : id === 'TAL' && (TS.TAL || {}).pair ? '! i:altar x2 i:adj ↓::½ …' : id === 'TO' && R.tribTip2 && R.toLineage && !R.organCumulative ? '! -organ i:form1 > i:lineage' /* O-198：得る側は 3 枚そろえた系統の絵 1 つ */ : id === 'TB' && TS.TB ? `! @rslot! i:usedslot${TS.TB.instantVg && R.finalSlotVg && !R.finalSlotVg.noBoost ? ' +bless1' : ''} … ; 巡 i:rslot x${TS.TB.mul || 2}${TS.TB.lockBypass ? ' %launch %coopadv' : ''}` : id === 'TJ' && TS.TJ ? `! i:up x${TS.TJ.min ? TS.TJ.min + '〜' : ''}${TS.TJ.n || 2} ↓:E:${G.sc(st, TS.TJ.disc || 0)}` : TRIB[id]; } // T39（O-68）：祭壇の恩寵 2 口・加護の倍率と祝福・進化の恩寵の値引きは数値セットから // T37（O-65）：P の段・生命核の段（両方で 2 段）
     else if (kind === 'oracle') { s = id === 'OBR' && R_(st).obrStar ? '巡 ?pros↑ +gem1' : ORACLE[id] || null; const oc = ((R_(st).oracle || {}).cards || {})[id]; if (s && oc) s = s.replace(/\+(gem|bless)\d+$/, (m, k) => '+' + k + (oc[k] || 1)); /* O-225（T70）：報酬の数は数値セットから */ } // O-99 の 2 段目：ラウンドの神託 // O-217：神託：繁殖は繁栄度を数えるセット（obrStar＝T65〜）では繁栄度の絵
     return s ? split(s) : null;
   }
@@ -137,7 +137,7 @@
     if (tk === '>') return el('span', 'po', '→');
     if (tk === '…') { const m = el('span', 'fxmore', '…'); m.title = 'ほかにも条件あり（マウスで全文）'; return m; }
     if (tk[0] === '#') return el('span', 'pbad', tk.slice(1).replace('R終了', 'R 終了'));
-    if (/^x[\d.]+$/.test(tk)) return el('span', 'fxmul', '×' + tk.slice(1));
+    if (/^x[\d.〜]+$/.test(tk)) return el('span', 'fxmul', '×' + tk.slice(1));
     if (tk === 'xR') { const f = el('span', 'fxmul fxxr', '×'), r = ic('round'), t = r.querySelector('title'); if (t) t.textContent = '×今のラウンド数'; f.appendChild(r); f.title = '×今のラウンド数'; return f; } // O-192：年輪＝今のラウンド数を掛ける（1/R＝ラウンドに 1 回と分ける）
     if (/^\+\d+$/.test(tk)) return el('span', 'fxmul', tk); // O-61：+1（枚数の上乗せ）
     if (tk === '$0') { const z = el('span', 'pc cost ptag fxzero'); z.title = '値札 0：' + HINT.zero; z.appendChild(el('b', null, '0')); return z; } // O-61：無料＝値札に 0
