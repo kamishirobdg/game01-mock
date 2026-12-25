@@ -401,7 +401,7 @@
     if (!game) { root.appendChild(renderEntry()); return; }
     if (!st) { root.appendChild(h('div', { class: 'setup' }, '読み込み中…')); return; }
     if (old) root.appendChild(old);
-    if (st.phase === 'setup') { root.appendChild(renderSetup()); return; }
+    if (st.phase === 'setup') { root.appendChild(renderSetup()); restoreScroll(root, sv); return; }
     root.appendChild(renderResult()); root.appendChild(renderLog()); restoreScroll(root, sv);
   }
 
@@ -498,7 +498,16 @@
 
   // ---------- 画面：セットアップ ----------
   // 種族・初期形質を選ぶ前に、公開済みの場（トラックの印と札・神託と恩寵枠・器官・形質）を見られるように（design.md 4 章の順）
-  function setupField(p) { const old = roMsg; roMsg = '準備中（見るだけ）'; try { return h('div', { class: 'setupfield' }, h('h3', null, 'この卓の場'), h('div', { class: 'grid ro' }, h('div', { class: 'col shared preview' }, renderTracks(p, false), renderExcl(p, false), renderOrganField(p, false), renderTraitPool(p, false)))); } finally { roMsg = old; } }
+  let lookOnly = false; // 場を見るだけの描き方（枠・札を押しても手を打つ窓は出さない）
+  const inScroll = (el) => boardOn() ? h('div', { class: 'bdscroll' }, el) : el; // 盤は横に送れる枠に入れる
+  function setupField(p) {
+    const old = roMsg; roMsg = '準備中（見るだけ）'; lookOnly = true;
+    try {
+      const f = h('div', { class: 'col shared preview' }, renderTracks(p, false), renderExcl(p, false), renderOrganField(p, false), renderTraitPool(p, false));
+      f.querySelectorAll(':is(.slot, .ocard, .tcard, .node)[title]').forEach(e => { const t = e.title.split('\n').filter(x => x !== '× ' + roMsg).join('\n'); e.title = t; if (t) e.dataset.otip = t; }); // 押すと説明が出る（携帯では記号の意味を見る手段がほかに無い）
+      return h('div', { class: 'setupfield' }, h('h3', null, 'この卓の場'), h('div', { class: 'grid ro' }, inScroll(f)));
+    } finally { roMsg = old; lookOnly = false; }
+  }
   function renderSetup() {
     const box = h('div', { class: 'setup' }); const n = st.nPlayers;
     if (isOnline()) box.appendChild(renderSeats());
@@ -527,7 +536,7 @@
       roMsg = 'ドラフト中（参照のみ）';
       box.appendChild(h('div', { class: 'grid draftgrid' },
         h('div', { class: 'col me' }, renderDraftMe(pl), pick),
-        h('div', { class: 'col shared preview' }, renderTracks(pl, false), renderExcl(pl, false), renderShared(pl, false))));
+        inScroll(h('div', { class: 'col shared preview' }, renderTracks(pl, false), renderExcl(pl, false), renderShared(pl, false)))));
       roMsg = '他プレイヤーの手番';
     }
     return box;
@@ -754,7 +763,7 @@
   function check(action) { try { G.tryApply(st, noSub(action)); return null; } catch (e) { return e.message; } }
   // O-208：ヘッダの版の横に数値セット。O-214：試遊セットは短い名前（T67 試遊A）・固定した札は title と押したときのトースト（スマホ）
   function verEl() { const R = st && st.rules ? G.RULESETS[st.rules] || {} : null; const fx = R && R.fix ? G.trialFixText(st.rules) : ''; const tt = R ? '数値セット：' + (R.name || st.rules) + (fx ? '／場の固定：' + fx : '') : null; return h('small', { class: 'ver', title: tt, onclick: fx ? () => toast(tt) : null }, 'v' + (G.VERSION || '') + (R ? ' ' + (R.short || st.rules.toUpperCase()) : '')); }
-  function actBtn(attrs, reason, ...kids) { if (isPast()) attrs.onclick = null; const b = h('button', attrs, ...kids); if (reason) { b.classList.add('na'); b.title = (b.title ? b.title + '\n' : '') + '× ' + reason; if (reason !== roMsg && !/の手番$/.test(reason)) G.Patch.bind(b, 'click', () => toast('× ' + reason, true), true); } return b; } // 2026-11-06 ユーザー指摘（T10-H3）：スマホではツールチップが見えず「暗いだけで理由が分からない」→ v3.69 で枠内に常時表示 → 2026-11-07 ユーザー指摘「選択したときに見えればよい。常時は邪魔」：押したときにトーストで出す（押した後の処理〔緊急発進のダイアログ等〕はそのまま続く）
+  function actBtn(attrs, reason, ...kids) { if (isPast() || lookOnly) attrs.onclick = null; const b = h('button', attrs, ...kids); if (reason) { b.classList.add('na'); b.title = (b.title ? b.title + '\n' : '') + '× ' + reason; if (reason !== roMsg && !/の手番$/.test(reason)) G.Patch.bind(b, 'click', () => toast('× ' + reason, true), true); } return b; } // 2026-11-06 ユーザー指摘（T10-H3）：スマホではツールチップが見えず「暗いだけで理由が分からない」→ v3.69 で枠内に常時表示 → 2026-11-07 ユーザー指摘「選択したときに見えればよい。常時は邪魔」：押したときにトーストで出す（押した後の処理〔緊急発進のダイアログ等〕はそのまま続く）
 
   // T4：社会トラック報酬から協調を外す（P／Wなし実行権）・知性Lv4＝形質-1
   const REW_SHORT_T4 = { social: { 2: 'P+{6}', 3: ['自由行動+1', 'P+{10}'], 4: '自由行動+1', 5: ['自由行動+2', '自由行動+1'] }, intel: { 4: '形質-{1}（恒久）' } };
@@ -954,7 +963,7 @@
     const g2 = h('div', { class: 'sgroup' }, (() => { const base = G.RULESETS[st.rules || 'v1'].massCost, mine = G.massCost(viewP(p), 'MI'); const mm = G.massCost(viewP(p), 'MM'); return h('h4', { title: `淘汰：P を払う（身体・知性・社会 P${mine !== base ? mine + '（軽減後）' : base}${mm !== mine ? `／代謝 P${mm}` : ''}）。1 つの淘汰は 1 ラウンドに 2 人まで` }, '淘汰'); /* O-213：代謝の額も */ })());
     const massSecondHint = (id) => { const ms = G.RULESETS[st.rules || 'v1'].massSecond; if (!fxOn() || !ms || ms.pay !== 'either' || G.slotUsedBy(st, id) === undefined || st.shared.used[id + '#2'] !== undefined) return null; return h('small', { class: 'bypass fxbyp', title: `2 人目として入れる（P に加えて協調${G.coopCost(viewP(p), ms.coop, 'second')} か 生命核${ms.L}）` }, pcost('coop', G.coopCost(viewP(p), ms.coop, 'second')), G.FX.or(), pcost('L', ms.L)); }; // O-86
     G.SLOTS.filter(s => s.group === 'mass').forEach(s => g2.appendChild(slotButton(p, can, s, () => onSlot(p, s.id), massSecondHint(s.id))));
-    { const T = G.RULESETS[st.rules || 'v1'].tribute; if (T) { const open = st.round >= (T.openRound || 6); const gt = h('div', { class: 'sgroup' + (open ? ' god' : '') }, h('b', { class: 'glabel', title: G.RULESETS[st.rules || 'v1'].tribTip2 ? `恩寵枠：ラウンド ${T.openRound || 6} から（神の到来）・各枠 1 人` /* O-198：札ごとの「ラウンド5から・1ラウンド1人」を見出しに 1 回 */ : open ? '神の到来：恩寵枠（占有）' : `恩寵枠：ラウンド${T.openRound || 6}から（神の到来）` }, oracleFace() === 'oracle' ? '神託' : '恩寵枠', oracleToggle())); if (oracleFace() === 'oracle') { gt.classList.add('oraface'); gt.appendChild(renderOracle()); } /* O-101：神託の面＝恩寵の場所に 4 枚 */ else G.tribSlots(st).map(id => G.SLOT_BY_ID[id]).forEach(s => { if (open) gt.appendChild(slotButton(p, can, s, () => onSlot(p, s.id))); else { const b = slotBody(p, s.id, s.name, G.slotText(st, s.id), null); gt.appendChild(h('button', { class: 'slot locked' + (b[0].className === 'pname' ? ' pic' : ''), disabled: true, title: G.slotTip(st, s.id) }, ...b)); } }); { const q = viewP(p), ki = G.trait(q, 'KI'); if (ki && oracleFace() !== 'oracle') gt.appendChild(actBtn({ class: 'praybtn', title: `${G.TRAITS.KI.name}（${ki.strong ? '強' : '弱'}）\n${G.traitText(st, 'KI', ki.strong)}`, onclick: () => onPray(p) }, !can ? '他プレイヤーの手番' : q.kiUsed ? '使用済み' : !G.prayReady(st, q) ? 'ラウンド 5 の自分の手番に使えます' : !G.prayCan(st, q) ? '協調も生命核も足りません' : null, h('b', null, G.TRAITS.KI.name), h('small', null, q.kiUsed ? '使用済み' : '未使用'))); } /* O-227（T71） */ box.appendChild(gt); } }
+    { const T = G.RULESETS[st.rules || 'v1'].tribute; if (T) { const open = st.round >= (T.openRound || 6); const gt = h('div', { class: 'sgroup' + (open ? ' god' : '') }, h('b', { class: 'glabel', title: G.RULESETS[st.rules || 'v1'].tribTip2 ? `恩寵枠：ラウンド ${T.openRound || 6} から（神の到来）・各枠 1 人` /* O-198：札ごとの「ラウンド5から・1ラウンド1人」を見出しに 1 回 */ : open ? '神の到来：恩寵枠（占有）' : `恩寵枠：ラウンド${T.openRound || 6}から（神の到来）` }, oracleFace() === 'oracle' ? '神託' : '恩寵枠', oracleToggle())); if (oracleFace() === 'oracle') { gt.classList.add('oraface'); gt.appendChild(renderOracle()); } /* O-101：神託の面＝恩寵の場所に 4 枚 */ else G.tribSlots(st).map(id => G.SLOT_BY_ID[id]).forEach(s => { if (open) gt.appendChild(slotButton(p, can, s, () => onSlot(p, s.id))); else { const b = slotBody(p, s.id, s.name, G.slotText(st, s.id), null); gt.appendChild(h('button', { class: 'slot locked' + (b[0].className === 'pname' ? ' pic' : ''), 'aria-disabled': 'true', title: G.slotTip(st, s.id), 'data-otip': G.slotTip(st, s.id) /* 開く前の恩寵も押すと説明が出る（disabled にすると携帯で何も出ない） */ }, ...b)); } }); { const q = viewP(p), ki = G.trait(q, 'KI'); if (ki && oracleFace() !== 'oracle') gt.appendChild(actBtn({ class: 'praybtn', title: `${G.TRAITS.KI.name}（${ki.strong ? '強' : '弱'}）\n${G.traitText(st, 'KI', ki.strong)}`, onclick: () => onPray(p) }, !can ? '他プレイヤーの手番' : q.kiUsed ? '使用済み' : !G.prayReady(st, q) ? 'ラウンド 5 の自分の手番に使えます' : !G.prayCan(st, q) ? '協調も生命核も足りません' : null, h('b', null, G.TRAITS.KI.name), h('small', null, q.kiUsed ? '使用済み' : '未使用'))); } /* O-227（T71） */ box.appendChild(gt); } }
     const g3 = h('div', { class: 'sgroup' }, h('h4', null, 'その他'));
     G.SLOTS.filter(s => s.group === 'oth' && (!s.ext || s.ext === st.ext) && (!s.rs || G.RULESETS[st.rules || 'v1'][s.rs]) && !(s.id === 'TRT2' && G.RULESETS[st.rules || 'v1'].traitShared) && !(s.id === 'TRT' && G.RULESETS[st.rules || 'v1'].traitShared) && !(s.id === 'GEM' && G.RULESETS[st.rules || 'v1'].gemsetShared)).forEach(s => g3.appendChild(slotButton(p, can, s, () => onSlot(p, s.id), G.slotUsedBy(st, s.id) !== undefined && G.bypassable(st, s.id) ? bypassHint() : null)));
     box.appendChild(g1); box.appendChild(g2); if (g3.childNodes.length > 1) box.appendChild(g3); { const cs = coreSpecies(); if (cs) box.appendChild(cs); } return box; // O-52／O-82：盤の中央（生命核の内側）に手番の人の種族：中身が無ければ「その他」ごと消す
