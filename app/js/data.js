@@ -163,7 +163,7 @@
   G.RULESETS.t9 = G.scaleRuleset(G.RULESETS.t7, 1, { name: '仮値セットT9（資源1倍・協調12）', coopMode: 'third', coopMax: 12, coopGemAt: 9, hc3RoundUp: false, hc3Bonus: 1, mg3Inc: 1,
     gates: Object.assign({}, G.RULESETS.t7.gates, { social: [0, 0, 3, 6, 9, 12] }),
     traitCosts: { JI: [11, 9], JB: [13, 11], DV: [6, 5], MB: [10, 8], MC: [5, 4], DG: [5, 4], NC: [7, 6], NB: [5, 4], NM: [7, 6], NL: [10, 9], NF: [6, 5], NR: [5, 4] } });
-  G.VERSION = '5.81'; // 画面の表示用（README の版と合わせる。公開時は index.html の ?v= も上げる＝キャッシュ対策）
+  G.VERSION = '5.82'; // 画面の表示用（README の版と合わせる。公開時は index.html の ?v= も上げる＝キャッシュ対策）
   // 2026-10-30 ユーザー試行：T8 の5ラウンド版（通常4＋神の到来1）。「全トラック・係数が上がり切る」のを防ぐ（AI56）。既定は T8（7R）のまま
   G.RULESETS.t8s = Object.assign({}, G.RULESETS.t8, { name: '仮値セットT8・5ラウンド（4＋神の到来1・試行）', rounds: 5, tribute: Object.assign({}, G.RULESETS.t8.tribute, { openRound: 5 }),
     lv6Pay: Object.assign({}, G.RULESETS.t8.lv6Pay, { body: { L: 3 } }),
@@ -556,7 +556,8 @@
     keE: T71.keE, kiPay: T71.kiPay, lvAfter: true, changed: [] }); } // lvAfter（O-234・2026-12-25 ユーザー決定）：同じ手の中で段が上がるとき、Lv を数えて受け取る量は上がった後の Lv で数える（T71 以前は今までどおり） // O-229（§169・2026-12-16 ユーザー決定「4 枚で既定に・早熟は少し安く」）：早熟は G15＝基本形質（14 種）。俊敏・異形は見送り。場は 33 種から基本 9・残り 9
   { const T = G.RULESETS.t72.tribute; G.RULESETS.t72.tribute = Object.assign({}, T, { slots: Object.assign({}, T.slots, { TJ: Object.assign({}, T.slots.TJ, { min: 1 }) }) }); } // 2026-12-26 ユーザー「進化の恩寵では1段階進化だけでも出来るようにしておいて」：1 回だけでもよい（E の値引きは同じ額）。2 回の手の結果は変わらない＝保存した対局の再生も同じ
   G.RULESETS.t72a = G.trialSet('t72', 'T72 試遊A', G.RULESETS.t70a.fix); G.RULESETS.t72b = G.trialSet('t72', 'T72 試遊B', G.RULESETS.t70b.fix); // 場の固定は T70 試遊A・試遊B と同じ
-  G.RULES_TRIAL = ['t72a', 't72b']; /* T67〜T70 の試遊セットは ?rules= と保存の再生で動く */ // セットアップのプルダウンで既定の下に並べる（RULES_VISIBLE[0] が既定のまま）
+  G.RULESETS.t72c = G.trialSet('t72', 'T72 試遊C', { traits: ['KA', 'KE', 'KI', 'KS', 'JB', 'JS'], oracle: { 3: 'OBR', 4: 'OAL' } }); // O-238（§175・2026-12-26 ユーザー「用意して」）：回帰・啓示・祈願・早熟・身体覚醒・星渡＋神託 R3 繁殖・R4 祭壇。神託なしの卓は啓示と神託の固定を外す
+  G.RULES_TRIAL = ['t72a', 't72b', 't72c']; /* T67〜T70 の試遊セットは ?rules= と保存の再生で動く */ // セットアップのプルダウンで既定の下に並べる（RULES_VISIBLE[0] が既定のまま）
   G.GATE_LABEL = { metab: '器官', intel: '形質', social: '協調', body: '個体数の投入（繁殖・淘汰）' };
   G.GATE_LABEL_L = '生命核の投入（支払い・緊急進出・適応進化）'; G.GATE_SHORT_L = '投入'; // T5：身体＝生命核軸 // T4 では赤＝繁殖変換＋大量消費(身体)のみ（engine の gateCount）
   G.GATE_SHORT = { metab: '器官', intel: '形質', social: '協調', body: '投入' };
