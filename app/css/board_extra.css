@@ -54,7 +54,7 @@ html[data-board] #app .grid .panel:has(> .tgrid) > .whenlg .fxw svg.wi { width:1
    札は 2 段（上に R・下に行動と報酬の記号）。置き場は丸と六角の間の空き（左右＝上下の六角の尖りの間・下＝丸と下の六角の間）。済んだラウンドは薄く。報酬はどれも +1 なので数は省く。
    R5（今のラウンドの神託が無い）は、丸の中に R1〜R4 の 4 枚を 2×2 で（手番の種族の肖像は出さない）＝v5.36 までは上の帯の位置に出て盤の外に隠れていた ---------- */
 html[data-board] #app .grid {
-  .panel.excl .sgroup.oraface > .oracle > .orc:not(.now) { display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:auto; min-width:54px; height:42px; box-sizing:border-box; margin:0; padding:2px 4px 3px; overflow:visible !important; border-radius:10px; pointer-events:auto; color:#e8eef0;
+  .panel.excl .sgroup.oraface > .oracle > .orc:not(.now) { display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:56px; min-width:0; height:42px; box-sizing:border-box; margin:0; padding:2px 1px 3px; /* 幅は中身の記号の数によらず同じ（2026-12-26 ユーザー） */ overflow:visible !important; border-radius:10px; pointer-events:auto; color:#e8eef0;
     background:linear-gradient(180deg, #2e2a14, #1a170b); border:1.5px solid rgba(232,207,122,.6); box-shadow:0 2px 6px rgba(0,0,0,.55); }
   .panel.excl .sgroup.oraface > .oracle > .orc:not(.now) > * { opacity:1; }
   .panel.excl .sgroup.oraface > .oracle > .orc:not(.now) > b { position:static; width:auto; height:auto; margin:0; padding:0 5px; transform:none; border-radius:6px; font-size:10px; line-height:14px; letter-spacing:0; }
@@ -64,7 +64,7 @@ html[data-board] #app .grid {
   .panel.excl .sgroup.oraface > .oracle > .orc:not(.now) svg.ic { flex:none; width:15px; height:15px; margin:0; }
   .panel.excl .sgroup.oraface > .oracle > .orc:not(.now) .pc.gain { order:0; flex:none; display:flex; align-items:center; padding:0 1px; margin:0 0 0 3px; }
   .panel.excl .sgroup.oraface > .oracle > .orc:not(.now) .pc.gain svg.ic { width:13px; height:13px; }
-  .panel.excl .sgroup.oraface > .oracle > .orc:not(.now):has(.fxcond > svg:nth-of-type(3)) svg.ic { width:13px; height:13px; } /* 記号が多い札（緊急進出・協調進出）は一回り小さく */
+  .panel.excl .sgroup.oraface > .oracle > .orc:not(.now):has(.fxor) svg.ic { width:13px; height:13px; } .panel.excl .sgroup.oraface > .oracle > .orc:not(.now) .fxor { margin:0; padding:0; } /* 記号が 3 つの札（進出）は一回り小さく */
   /* R1〜R4：今の札の周りに */
   .panel.excl .sgroup.oraface:has(.orc.now) > .oracle { left:122px !important; width:300px !important; height:200px !important; display:block !important; padding:0 !important; box-sizing:border-box; overflow:visible !important; }
   .panel.excl .sgroup.oraface:has(.orc.now) > .oracle > .orc.now { position:absolute; left:75px; top:0; }
@@ -78,7 +78,7 @@ html[data-board] #app .grid {
   .panel.excl .sgroup.oraface > .glabel .oratog { --otg:24px; }
   .panel.excl .sgroup.oraface > .glabel .oratog button { height:22px; padding:0 9px; font-size:11px; }
   .panel.excl:has(.sgroup.oraface > .oracle > .orc):not(:has(.sgroup.oraface .orc.now)) > .coresp { display:none; }
-  .panel.excl .sgroup.oraface:not(:has(.orc.now)) > .oracle { left:197px !important; top:325px !important; width:150px !important; height:150px !important; box-sizing:border-box; padding:24px 0 8px !important; display:grid !important; grid-template-columns:repeat(2, auto) !important; grid-auto-rows:42px; gap:5px; justify-content:center; align-content:center; border-radius:50%; z-index:2;
+  .panel.excl .sgroup.oraface:not(:has(.orc.now)) > .oracle { left:197px !important; top:325px !important; width:150px !important; height:150px !important; box-sizing:border-box; padding:24px 0 8px !important; display:grid !important; grid-template-columns:repeat(2, 56px) !important; grid-auto-rows:42px; gap:5px; justify-content:center; align-content:center; border-radius:50%; z-index:2;
     background:radial-gradient(circle at 50% 38%, #3a3112 0, #1a160a 62%, #0c0a05 100%); border:2px solid rgba(232,207,122,.6); box-shadow:0 0 0 4px rgba(0,0,0,.55); }
   .panel.excl .sgroup.oraface:not(:has(.orc.now)) > .oracle::before { content:'神託'; position:absolute; left:50%; top:9px; transform:translateX(-50%); padding:0 10px; border-radius:999px; font-size:11px; line-height:18px; letter-spacing:1px; color:#1a1606; background:var(--bd-gold, #e8cf7a); }
   .panel.excl .sgroup.oraface:not(:has(.orc.now)) > .oracle > .orc { position:static !important; }
