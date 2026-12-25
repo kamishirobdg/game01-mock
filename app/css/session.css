@@ -15,7 +15,23 @@ html #hdr .pill.off, html[data-skin] #hdr .pill.off { background:#b32d2e; color:
 .result .chart { max-width:100%; height:auto; }
 .memorow .memoin { border:1px solid rgba(127,140,150,.55); border-radius:10px; background:rgba(255,255,255,.75); color:inherit; } [data-theme="dark"] .memorow .memoin { background:rgba(0,0,0,.28); }
 .recbox .recbtn { display:flex; align-items:baseline; gap:12px; width:100%; margin:6px 0; padding:9px 14px; text-align:left; } .recbox .recbtn small { opacity:.75; }
-.frow.pickrow { display:block; } .picks { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; } .picks button { padding:7px 12px; } .picks button.on { background:#2f6fdd; color:#fff; border-color:transparent; } .frow.pickrow .desc { white-space:pre-line; display:block; text-align:left; margin:0; }
+.frow.pickrow { display:block; } .frow.pickrow > span { width:auto; }
+/* 札から選ぶ窓：1 枚の札に 強・弱 の行。行を押して選ぶ */
+.modal-box.pkmodal { max-width:none; width:min(980px, calc(100vw - 24px)); box-sizing:border-box; padding-bottom:0; }
+.picks { position:relative; margin:6px 0; } .picks > .pkn { position:absolute; right:2px; top:-24px; font-size:15px; }
+.pks { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:8px; } .pkp { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } html #modal .pkp > .pkv { width:auto; padding:7px 14px; }
+html #modal .pk { display:flex; flex-direction:column; justify-content:flex-start; gap:4px; width:auto; min-width:0; height:auto; min-height:0; margin:0; padding:6px 6px 6px 12px; opacity:1; cursor:default; overflow:hidden; text-align:left; border-radius:10px; box-sizing:border-box; border:1.5px solid color-mix(in srgb, var(--lin, #6f7fa3) 60%, var(--line)); background:color-mix(in srgb, var(--lin, #6f7fa3) 16%, #fff); box-shadow:inset 5px 0 0 var(--lin, #6f7fa3); }
+html[data-theme="dark"] #modal .pk { background:color-mix(in srgb, var(--lin, #6f7fa3) 26%, #0b1014); } html #modal .pk::before, html #modal .pk::after { content:none; }
+html #modal .pk.sel { outline:3px solid #f0b429; outline-offset:0; }
+html #modal .pkh { display:flex; align-items:center; gap:7px; } html #modal .pkh > b { font-size:14.5px; } html #modal .pkh > small { font-size:11px; opacity:.85; } html #modal .pkh > .art { flex:none; width:26px; height:26px; min-height:0; margin:0; border-width:0; border-radius:6px; box-shadow:none; }
+html #modal .pkv { display:flex; align-items:center; gap:7px; width:100%; min-height:36px; margin:0; padding:3px 7px; box-sizing:border-box; text-align:left; font-weight:400; color:inherit; border:1px solid rgba(127,140,150,.45); border-radius:8px; background:rgba(255,255,255,.72); box-shadow:none; }
+html[data-theme="dark"] #modal .pkv { background:rgba(4,12,16,.5); } html #modal .pkv.on { background:#f9e3a6; color:#231a00; border-color:#f0b429; } html[data-theme="dark"] #modal .pkv.on { background:#5a4510; color:#fff3cf; border-color:#f0b429; }
+html #modal .pkv.info { opacity:.7; border-style:dashed; background:none; } html #modal .pkv:disabled { opacity:.5; }
+#modal .fxl svg.ic.lincount { color:#3c9d5d; } #modal .fxl svg.ic.lvfour { color:#b98a10; } html[data-theme="dark"] #modal .fxl svg.ic.lincount { color:#6fcf8f; } html[data-theme="dark"] #modal .fxl svg.ic.lvfour { color:#e0b84a; }
+.pkv .pkt { flex:none; font-style:normal; font-weight:700; font-size:13px; } .pkv > small { flex:none; margin-left:auto; font-size:11px; } .pkv .pktx { font-size:12px; line-height:1.4; }
+html #modal .pkv .fx { flex:1 1 auto; min-width:0; margin:0; padding:0; border:0; background:none; overflow:visible; } html #modal .pkv .fxl { flex-wrap:wrap; } .pkv .pkseq { display:flex; flex-direction:column; gap:5px; width:100%; padding:3px 0; } .pkv .pkseq b { display:block; font-size:12px; }
+html #modal .pkfoot { position:sticky; bottom:0; z-index:2; margin:8px -20px 0; padding:8px 20px 14px; background:var(--panel, #fff); border-top:1px solid var(--line); } .pkfoot .mbtns { margin-top:6px; } html .modal-box .pkfoot .desc { white-space:pre-line; display:block; text-align:left; margin:0; font-size:13px; line-height:1.45; }
+@media (max-width:600px) { html #modal .pkfoot { margin:8px -14px 0; padding:8px 14px 12px; } .pks { grid-template-columns:minmax(0, 1fr); } }
 .modal-box button:disabled { opacity:.45; cursor:not-allowed; }
 .setupfield { margin-top:18px; } .setup:has(> .setupfield) { max-width:1100px; } .setupfield .grid { display:block; padding:0; }
 .preview .oratog button { pointer-events:auto; } .setupfield .preview :is(button, .node) { pointer-events:auto; } .setupfield .preview :is(.slot, .ocard, .tcard, .node) { cursor:help; } /* 準備の画面の場は見るだけ：神託／恩寵の切り替えと、押して説明を見るのは効かせる */
