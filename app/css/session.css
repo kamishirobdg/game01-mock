@@ -9,7 +9,7 @@
 html #hdr .pill.off, html[data-skin] #hdr .pill.off { background:#b32d2e; color:#fff; box-shadow:none; }
 #hdr .order .chip.away { opacity:.6; outline:1px dashed currentColor; outline-offset:-2px; }
 .turnbar .asknt { margin-left:8px; font-size:12px; padding:2px 10px; white-space:nowrap; }
-.result .restime { margin:8px 0; font-size:13px; }
+.result .restime, .result .restie { margin:8px 0; font-size:13px; }
 @media (max-width:600px) { .memorow .memoin { font-size:16px; } .memorow button { min-height:36px; } } /* 16px 未満だと iOS が入力時に拡大する */
 .result { max-width:900px; margin:12px auto; padding:0 14px; } .result > table, .result .hist table { max-width:100%; } .result .hist { overflow-x:auto; } .result > table tr:nth-child(2) td { font-weight:700; }
 .result .chart { max-width:100%; height:auto; }

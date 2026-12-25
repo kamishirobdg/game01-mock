@@ -226,7 +226,7 @@ footer { max-width:760px; margin:0 auto; padding:0 16px 32px; font-size:12px; co
   <li><strong>強い版は1枚だけ（早い者勝ち）、弱い版は何枚でも</strong>。強が残っていても安い弱を選んでよい。共用（排他なし）。弱い版にもそれぞれ固有の効果があります（下の一覧の「弱」）。</li>
   <li id="k-tdraw" hidden></li>
   <li id="k-flipli" hidden><strong>強に裏返す</strong>：知性 Lv3★ 弱は 1 枚・Lv5★ 弱は 2 枚まで・Lv5★ 強は<span id="k-flip5s">好きなだけ</span>、弱で持っている形質を強に裏返せる（他の人が強を持っていてもよい。裏返さない 1 枚につき G+<span id="k-flipg"></span><span id="k-flip5sg">〔Lv5★ 強は G なし〕</span>。群居・長命・星渡・共鳴・化石・標本・脱皮・回帰は対象外。得たときの資源・痕跡は受け取り直さない）。</li>
-  <li><span id="k-tc2"></span>枚目で成熟度+1。知性 Lv4 からは形質3枚ごとに祝福+1。<strong>神経網は形質1枚ぶん、神経核は2枚ぶん</strong>（神経点は数えない）、知的跳躍は書いてある枚数ぶん。形質の枚数を数える所すべて（臨界・成熟度・知性 Lv4・神の裁定・同点の判定）で同じ枚数。<span id="k-flatGs"></span></li>
+  <li><span id="k-tc2"></span>枚目で成熟度+1。知性 Lv4 からは形質3枚ごとに祝福+1。<strong>神経網は形質1枚ぶん、神経核は2枚ぶん</strong>（神経点は数えない）、知的跳躍は書いてある枚数ぶん。形質の枚数を数える所すべて（臨界・成熟度・知性 Lv4・神の裁定）で同じ枚数。<span id="k-flatGs"></span></li>
   <li id="k-basic" hidden></li>
 </ul>
 <div class="clist" id="tr-list"></div>
@@ -276,7 +276,7 @@ footer { max-width:760px; margin:0 auto; padding:0 16px 32px; font-size:12px; co
   <div><b>形質を集める</b><span>形質で成熟度と知性トラック。祭壇と知性 Lv4 で G を点に換える。</span></div>
   <div><b>協調で回す</b><span>協調加算で資源枠の獲得量を増やし、社会トラックと祭壇へ。</span></div>
 </div>
-<p>同点のときは、痕跡が多い人 → 形質＋協調が多い人 → 残った資源（E＋G＋P）が多い人の順に上位です。</p>
+<p>同点のときは、痕跡が多い人 → 祝福が多い人 → 最終ラウンドの手番が先だった人の順に上位です。</p>
 </section>
 
 <section id="c10">
@@ -309,7 +309,7 @@ footer { max-width:760px; margin:0 auto; padding:0 16px 32px; font-size:12px; co
 <section id="nt">
 <h2><span class="no">付記</span>細かい決まり</h2>
 <ul>
-  <li><strong>「○枚として数える」札</strong>（神経網＝形質 1 枚・神経核＝形質 2 枚・知的跳躍）は、どこで数えても同じ枚数（臨界・神の裁定・同点の判定も）。</li>
+  <li><strong>「○枚として数える」札</strong>（神経網＝形質 1 枚・神経核＝形質 2 枚・知的跳躍）は、どこで数えても同じ枚数（臨界・神の裁定も）。</li>
   <li><strong>計算の順番</strong>：基本値 → 倍率（1 つだけ）→ 値引き・上乗せ（0 より下にはならない）。順番で数が変わる組み合わせはルールブック（完全版）の補記に。</li>
   <li><strong>倍率</strong>：倍になるのは枠の基本の獲得量だけ（協調加算・互恵・自己複製の身体 Lv×5 は倍にならない）。</li>
   <li><strong>「〜するたび」と「〜につき」</strong>：「〜するたび」は取った後に起きた分だけ、「〜につき」は今の数（結実は取る前に上げた段も数える。胞子・開花・極致は、取る前のぶんを取ったときに受け取る）。</li>
@@ -324,9 +324,9 @@ footer { max-width:760px; margin:0 auto; padding:0 16px 32px; font-size:12px; co
 </main>
 <footer>ルールの正本は design.md。数値はアプリと同じ data.js／engine.js（数値セット T72・5 ラウンド）から読み込んでいます。</footer>
 
-<script src="../app/js/icons.js?v=5.73"></script>
-<script src="../app/js/data.js?v=5.73"></script>
-<script src="../app/js/engine.js?v=5.73"></script>
+<script src="../app/js/icons.js?v=5.74"></script>
+<script src="../app/js/data.js?v=5.74"></script>
+<script src="../app/js/engine.js?v=5.74"></script>
 <script>
 (function () {
   'use strict';

@@ -163,7 +163,7 @@
   G.RULESETS.t9 = G.scaleRuleset(G.RULESETS.t7, 1, { name: '仮値セットT9（資源1倍・協調12）', coopMode: 'third', coopMax: 12, coopGemAt: 9, hc3RoundUp: false, hc3Bonus: 1, mg3Inc: 1,
     gates: Object.assign({}, G.RULESETS.t7.gates, { social: [0, 0, 3, 6, 9, 12] }),
     traitCosts: { JI: [11, 9], JB: [13, 11], DV: [6, 5], MB: [10, 8], MC: [5, 4], DG: [5, 4], NC: [7, 6], NB: [5, 4], NM: [7, 6], NL: [10, 9], NF: [6, 5], NR: [5, 4] } });
-  G.VERSION = '5.73'; // 画面の表示用（README の版と合わせる。公開時は index.html の ?v= も上げる＝キャッシュ対策）
+  G.VERSION = '5.74'; // 画面の表示用（README の版と合わせる。公開時は index.html の ?v= も上げる＝キャッシュ対策）
   // 2026-10-30 ユーザー試行：T8 の5ラウンド版（通常4＋神の到来1）。「全トラック・係数が上がり切る」のを防ぐ（AI56）。既定は T8（7R）のまま
   G.RULESETS.t8s = Object.assign({}, G.RULESETS.t8, { name: '仮値セットT8・5ラウンド（4＋神の到来1・試行）', rounds: 5, tribute: Object.assign({}, G.RULESETS.t8.tribute, { openRound: 5 }),
     lv6Pay: Object.assign({}, G.RULESETS.t8.lv6Pay, { body: { L: 3 } }),
@@ -553,7 +553,7 @@
     keE: 6, kiPay: { coop: 2, L: 1 }, changed: [] }); } // O-227（§167・§168・2026-12-14 ユーザー承認＝計測のため）：既定にしない（?rules=t71）。形質の場は 35 種から基本 9・残り 9（神託なしの卓は啓示を外す）。keE＝啓示（弱）の E・kiPay＝祈願（弱）の払い
   { const T70 = G.RULESETS.t70, T71 = G.RULESETS.t71; G.RULESETS.t72 = Object.assign({}, T70, { name: 'T72（T70＋形質 4 枚〔回帰・啓示・祈願・早熟〕）',
     traitPool: T70.traitPool.concat(['KA', 'KE', 'KI', 'KS']), traitCosts: Object.assign({}, T70.traitCosts, { KA: [24, 15], KE: [21, 12], KI: [21, 12], KS: [15, 9] }),
-    keE: T71.keE, kiPay: T71.kiPay, changed: [] }); } // O-229（§169・2026-12-16 ユーザー決定「4 枚で既定に・早熟は少し安く」）：早熟は G15＝基本形質（14 種）。俊敏・異形は見送り。場は 33 種から基本 9・残り 9
+    keE: T71.keE, kiPay: T71.kiPay, lvAfter: true, changed: [] }); } // lvAfter（O-234・2026-12-25 ユーザー決定）：同じ手の中で段が上がるとき、Lv を数えて受け取る量は上がった後の Lv で数える（T71 以前は今までどおり） // O-229（§169・2026-12-16 ユーザー決定「4 枚で既定に・早熟は少し安く」）：早熟は G15＝基本形質（14 種）。俊敏・異形は見送り。場は 33 種から基本 9・残り 9
   G.RULESETS.t72a = G.trialSet('t72', 'T72 試遊A', G.RULESETS.t70a.fix); G.RULESETS.t72b = G.trialSet('t72', 'T72 試遊B', G.RULESETS.t70b.fix); // 場の固定は T70 試遊A・試遊B と同じ
   G.RULES_TRIAL = ['t72a', 't72b']; /* T67〜T70 の試遊セットは ?rules= と保存の再生で動く */ // セットアップのプルダウンで既定の下に並べる（RULES_VISIBLE[0] が既定のまま）
   G.GATE_LABEL = { metab: '器官', intel: '形質', social: '協調', body: '個体数の投入（繁殖・淘汰）' };

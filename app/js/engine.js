@@ -508,7 +508,8 @@
   function massRet(p) { const R = RS(p), k = R.massRetMetab; return k ? ((p.lv.metab || 1) - (R.lvTimes ? 0 : 1)) * k : 0; } // O-36 massRetMetab：淘汰 4 種を実行したあと返る P（実行した時点の代謝 Lv）＝（代謝 Lv−1）×k／T30（O-37 追記）lvTimes：代謝 Lv×k
   function mmForm(st) { const R = RS(st), b = R.mmGain || sc(st, 10), k = R.mmLv; if (!k) return null; return R.lvTimes ? { E: `E${b - k}＋身体 Lv×${k}`, G: `G${b - k}＋知性 Lv×${k}` } : { E: `E${b}＋（身体 Lv−1）×${k}`, G: `G${b}＋（知性 Lv−1）×${k}` }; } // 淘汰（代謝）の式の表示（T30＝E15＋身体 Lv×5・値は（Lv−1）×5＋20 と同じ）
   function retForm(st) { const R = RS(st), k = R.massRetMetab; return k ? (R.lvTimes ? `代謝 Lv×${k}` : `（代謝 Lv−1）×${k}`) : ''; } // 淘汰 4 種のあと返る P の式の表示
-  function mmGainOf(p) { const R = RS(p), b = R.mmGain || sc(p, 10), k = R.mmLv || 0, km = R.mmLvMetab || 0, m = ((p.lv.metab || 1) - 1) * km; return { E: b + ((p.lv.body || 1) - 1) * k + m, G: b + ((p.lv.intel || 1) - 1) * k + m }; } // O-35 計測のみ mmLvMetab：E・G とも（代謝 Lv−1）×mmLvMetab // O-34 計測のみ mmLv：淘汰（代謝）の E に（身体 Lv−1）×mmLv／G に（知性 Lv−1）×mmLv
+  function lvIn(p, t) { return RS(p).lvAfter ? Math.max(p.lv[t] || 1, autoLv(p, t) || 0) : p.lv[t] || 1; } // O-234（T72）：この手の払い・先の効果で届いた段も入れた Lv（段を上げる処理と報酬は手の終わりのまま）
+  function mmGainOf(p) { const R = RS(p), b = R.mmGain || sc(p, 10), k = R.mmLv || 0, km = R.mmLvMetab || 0, m = ((p.lv.metab || 1) - 1) * km; return { E: b + (lvIn(p, 'body') - 1) * k + m, G: b + (lvIn(p, 'intel') - 1) * k + m }; } // O-35 計測のみ mmLvMetab：E・G とも（代謝 Lv−1）×mmLvMetab // O-34 計測のみ mmLv：淘汰（代謝）の E に（身体 Lv−1）×mmLv／G に（知性 Lv−1）×mmLv
   function mmMax(p) { const m = RS(p).mmMulti, b4 = p.lv.body >= 4, i4 = p.lv.intel >= 4; return m === 'both' ? (b4 ? (i4 ? 3 : 2) : 1) : m === 'either' ? (b4 || i4 ? 2 : 1) : 1; } // O-34 計測のみ mmMulti：1 手で複数口（both＝身体 Lv4 で 2・さらに知性 Lv4 で 3／either＝どちらか Lv4 で 2） // pbGain：Pブーストの獲得量（数値セットの絶対値。未指定は P10×倍率）
   function pbCost(p) { if (RS(p).pbG !== undefined) return RS(p).pbG; /* T32（O-47）：自己複製は払いなし */ const tr3 = organ(p, 'Tr3'); return Math.max(sc(p, 1), sc(p, 2) - (tr3 ? sc(p, tr3.strong ? 3 : 2) : 0)); }
 
@@ -746,8 +747,7 @@
     if (tid === 'JI') note = `形質 ${traitCountC(p) - n0} 枚ぶん増える`;
     log(st, p.id, `${p.name}：形質 ${tid} ${G.TRAITS[tid].name} を強に裏返す${note ? '（' + note + '）' : ''}`);
     const n = traitCountC(p); if (n > n0) { (R.traitCoef || [4, 8]).filter(x => x > n0 && x <= n).forEach(x => addUpgrade(st, p, `形質${x}枚目`)); if (p.intel4Vg) { const k = Math.floor(n / 3) - (p.intel4VgN || 0); if (k > 0) { p.gemsets += k; p.intel4VgN = (p.intel4VgN || 0) + k; log(st, p.id, `${p.name}：祝福+${k}（知性 Lv4：形質${n}枚ぶん）→ 祝福 ${p.gemsets}`); } } }
-    syncGates(st, p);
-  }
+  } // O-233：自動進化は、選んだ札をすべて裏返してから呼び出し側で 1 回判定する（裏返す順で結果が変わらない）
   // O-38 計測のみ：知性 Lv4 の替え。intel4Mut＝変異（持っている形質 1 枚を返し、持っていない形質 1 枚を無料で受け取る・'same'＝返した形質と同じ面／'strong'＝いつも強・先着は見ない）／intel4Re＝再発動（群居・長命の弱の効果をもう一度）／intel4NoVg＝Lv4 の祝福をやめる
   const MUT_NG = ['JI', 'JB']; // 知的跳躍・身体覚醒は返せず、受け取る側にもできない
   function mutOpts(st, p) { const give = p.traits.map(t => t.id).filter(id => !MUT_NG.includes(id)); const take = traitPool(st).filter(id => !trait(p, id) && !MUT_NG.includes(id) && !(id === 'JS' && starOn(st) && RS(p).star.jump === 'half' && !starJumpOpts(st, p).length)); return { give, take }; } // 星渡は払いが要るので、払えなければ受け取れない
@@ -900,7 +900,7 @@
     if (a.slot === 'GG') { if (herd) { p.P -= hc; p.G += SA.G * bm; gainRes(p, 'coop', hcp); coopTo('G'); desc.unshift(`群体融合 P${hc}→G+${SA.G * bm}・協調+${hcp}`); } else { p.G += sc(p, 1 + pt) * bm; coopTo('G'); desc.unshift(`群体融合 +${sc(p, 1 + pt) * bm}G`); } }
     if (a.slot === 'P8') { const n8 = (RS(p).p8 || 8) * bm; p.P += n8; coopTo('P'); desc.unshift(`個体培養 +${n8}P`); }
     if (a.slot === 'ALL') { p.E += SA.E * bm; p.G += SA.G * bm; p.P += SA.P * bm; coopTo(a.coopRes || 'E'); desc.unshift(`資源合成 +${SA.E * bm}E+${SA.G * bm}G+${SA.P * bm}P`); }
-    if (a.slot === 'PB') { const c = pbCost(p); if (p.G < c) throw new Error('Gが足りません'); p.G -= c; const pa = RS(p).pbBodyLv ? pbAdd(p, Math.max(p.lv.body, launch && !ngPaid ? (autoLv(p, 'body') || 0) : 0)) : 0; const pg = pbBase(p) * bm + pa; p.P += pg; if (RS(p).pbCoop) coopTo('P'); desc.unshift(c ? `自己複製 G${c}→P+${pg}` : `自己複製 P+${pg}${pa ? `（${pbBase(p) * bm}＋身体 Lv×${RS(p).pbBodyLv}）` : ''}`); } // T33（O-51）：身体 Lv×5 は倍にしない・緊急進出の生命核で身体が自動で上がるときは上がった後の Lv // 試作 pbCoop：Pブーストも協調加算の対象
+    if (a.slot === 'PB') { const c = pbCost(p); if (p.G < c) throw new Error('Gが足りません'); p.G -= c; const pa = RS(p).pbBodyLv ? pbAdd(p, Math.max(lvIn(p, 'body'), launch && !ngPaid ? (autoLv(p, 'body') || 0) : 0)) : 0; const pg = pbBase(p) * bm + pa; p.P += pg; if (RS(p).pbCoop) coopTo('P'); desc.unshift(c ? `自己複製 G${c}→P+${pg}` : `自己複製 P+${pg}${pa ? `（${pbBase(p) * bm}＋身体 Lv×${RS(p).pbBodyLv}）` : ''}`); } // T33（O-51）：身体 Lv×5 は倍にしない・緊急進出の生命核で身体が自動で上がるときは上がった後の Lv // 試作 pbCoop：Pブーストも協調加算の対象
     { const nu = trait(p, 'NU'), NUG = RS(p).nuGain; if (nu && NUG && nuUsed && (cl.bypass || J || a.viaBoost)) { const k = NUG[nu.strong ? 0 : 1], r = (a.slot === 'E5' || a.slot === 'EG') ? 'E' : (a.slot === 'G3' || a.slot === 'GG') ? 'G' : a.slot === 'ALL' ? (a.coopRes || 'E') : 'P'; gainRes(p, r, k); p.nuGot = (p.nuGot || 0) + k; desc.push(`互恵 ${r}+${k}`); } } // T49（O-91）互恵：使用済みの資源枠を使ったとき（協調進出・合流進出・擬態・神の加護など）、協調加算と同じ資源に +6／+4（倍率の外・自己複製は P）
     if (RS(p).boostMax) { const rb = p.round.resBoost || 1; if (launch) desc.push(ngPaid ? `緊急進出（犠牲・P${ngPaid}）：獲得量${bm}倍` : `緊急進出（L-1）：獲得量${bm}倍`); else if (rb > 1 && rb >= lm) desc.push(`神の加護：獲得量${bm}倍`); else if (lm > 1) desc.push(cl.bypass === 'mimic' ? `擬態：獲得量${lm}倍` : `進出：獲得量${lm}倍`); } else { if ((p.round.resBoost || 1) > 1 && !launch) desc.push('神の加護：倍'); if (lm > 1) desc.push(cl.bypass === 'mimic' ? `擬態：獲得量${lm}倍` : `進出：獲得量${lm}倍`); if (launch) desc.push(ngPaid ? `緊急進出（犠牲・P${ngPaid}）：獲得量${LF}倍` : `緊急進出（L-1）：獲得量${LF}倍`); }
     if (fv && fv.mode === 'add' && finalR && (!a.viaBoost || (a.boostVg && !fv.noBoost)) && !J && !(fv.noBypass && (cl.bypass || a.shield)) && !(fv.once && p.round.finVgUsed)) { p.round.finVgUsed = true; p.gemsets += fv.vg || 1; desc.push(`最終R：祝福+${fv.vg || 1}（祝福 ${p.gemsets}）`); } // 試作 finalSlotVg add
@@ -1680,7 +1680,7 @@
       ACTIONS.res(st, p, { slot: a.slot, coopRes: a.coopRes, join: true }); pd.n -= 1; if (pd.n <= 0) { const i = p.pending.indexOf(pd); if (i >= 0) p.pending.splice(i, 1); } return false; }
     if (pd.type === 'flip') { // O-36 計測のみ intelFlip：{traits:[id…]}（pd.n 枚まで）／skip＝裏返さない（裏返さない 1 枚につき G+pd.g・好きなだけの段は G なし）
       const ids = a.skip ? [] : (a.traits || []); if (ids.length > pd.n) throw new Error(`裏返せるのは ${pd.n} 枚までです`); if (new Set(ids).size !== ids.length) throw new Error('同じ形質は 1 回だけ');
-      p.pending.shift(); ids.forEach(t => flipTrait(st, p, t)); const rest = pd.n >= 99 ? 0 : pd.n - ids.length; if (rest && pd.g) p.G += rest * pd.g;
+      p.pending.shift(); ids.forEach(t => flipTrait(st, p, t)); if (ids.length) syncGates(st, p); const rest = pd.n >= 99 ? 0 : pd.n - ids.length; if (rest && pd.g) p.G += rest * pd.g;
       log(st, p.id, `${p.name}：${FLIP_SRC[pd.src]}で強に裏返し ${ids.length} 枚${ids.length ? '（' + ids.join('・') + '）' : ''}${rest && pd.g ? `・G+${rest * pd.g}（G ${rest} 回）` : ''}`); return false; }
     if (pd.type === 'mutate') { p.pending.shift(); if (a.skip) { log(st, p.id, `${p.name}：知性 Lv4 の変異を見送り`); return false; } mutateTrait(st, p, a.give, a.take, pd.mode); return false; } // O-38 計測のみ
     if (pd.type === 'freeMass') { p.pending.shift(); ACTIONS.mass(st, p, { kind: a.kind, traits: a.traits, weak: a.weak, free: true }); return false; }
@@ -1887,7 +1887,7 @@
     let dev, org;
     if (R.scoreMode === 'mult') { dev = p.traits.length * Math.max(1, colors); org = p.organs.length * Math.min(4, p.coop); } // 掛け算：形質×宝石色数（1〜4）・器官×協調（上限4）
     else { dev = (p.traits.length + p.coop) * R.devPt; org = p.organs.length * R.organPt; }
-    return { total: core + dev + org + reg, core, dev, org, reg, real, vg, cf: R.coef2 ? cfC : cf, cfB, cfC, coef2: !!R.coef2, colors, mode: R.scoreMode, gemPt: R.gemPt, devPt: R.devPt, organPt: R.organPt, tie: [real, (R.countAll ? traitCountC(p) : p.traits.length) + p.coop, p.E + p.G + p.P] };
+    return { total: core + dev + org + reg, core, dev, org, reg, real, vg, cf: R.coef2 ? cfC : cf, cfB, cfC, coef2: !!R.coef2, colors, mode: R.scoreMode, gemPt: R.gemPt, devPt: R.devPt, organPt: R.organPt };
   }
   function endGame(st) {
     st.ended = true; st.phase = 'end';
@@ -1897,10 +1897,12 @@
     { const SJ = RS(st).star && RS(st).star.top && RS(st).star.top.judge; if (SJ) st.players.forEach(p => { if ((p.star | 0) >= STAR_MAX) log(st, p.id, `${p.name}：祝福+${SJ}（${G.STAR_NAME} ${starLvText(st, STAR_MAX)} 神の裁定）`); }); } // T26（O-26）
     st.hist = st.hist || []; st.hist.push({ round: st.round + 1, label: '終了', rows: st.players.map(p => Object.assign(summaryRow(st, p), { carry: { E: p.E, G: p.G, P: p.P, L: p.L } })) });
     const rows = st.players.map(p => Object.assign({ pid: p.id, name: p.name }, score(st, p)));
-    rows.sort((a, b) => b.total - a.total || b.tie[0] - a.tie[0] || b.tie[1] - a.tie[1] || b.tie[2] - a.tie[2]);
+    // O-235（2026-12-25 ユーザー決定・全部のセット）：同点は、手番順の決め方と同じ比べ方＝痕跡の多い人 → 祝福の多い人（結果の表の数＝神の裁定を含む）→ 最終ラウンドの手番が先だった人
+    const turnAt = (r) => st.turnOrder.indexOf(r.pid); rows.sort((a, b) => b.total - a.total || b.real - a.real || b.vg - a.vg || turnAt(a) - turnAt(b));
+    rows.forEach((r, i) => { const u = rows[i - 1]; if (u && u.total === r.total) r.tie = { with: u.name, why: u.real !== r.real ? `痕跡 ${u.real} 対 ${r.real}` : u.vg !== r.vg ? `祝福 ${u.vg} 対 ${r.vg}` : '最終ラウンドの手番順' }; }); // すぐ上の人と何で分けたか（下の人の行に持つ）
     st.result = rows;
     log(st, null, '=== ゲーム終了 ===', 'round');
-    rows.forEach((r, i) => log(st, r.pid, `${i + 1}位 ${r.name}：${r.total}点（${r.coef2 ? `痕跡${r.real}×${r.gemPt !== 1 ? r.gemPt + '×' : ''}繁栄度${r.cfB}＋祝福${r.vg}×${r.gemPt !== 1 ? r.gemPt + '×' : ''}成熟度${r.cfC}` : `痕跡${r.real}+祝福${r.vg} ×${r.gemPt}×${r.cf}`}＝${r.core}${r.dev ? '／発展度' + r.dev : ''}${r.organPt || r.mode === 'mult' ? '／器官' + r.org : ''}${r.reg ? '／体制' + r.reg : ''}）`, 'gem'));
+    rows.forEach((r, i) => log(st, r.pid, `${i + 1}位 ${r.name}：${r.total}点（${r.coef2 ? `痕跡${r.real}×${r.gemPt !== 1 ? r.gemPt + '×' : ''}繁栄度${r.cfB}＋祝福${r.vg}×${r.gemPt !== 1 ? r.gemPt + '×' : ''}成熟度${r.cfC}` : `痕跡${r.real}+祝福${r.vg} ×${r.gemPt}×${r.cf}`}＝${r.core}${r.dev ? '／発展度' + r.dev : ''}${r.organPt || r.mode === 'mult' ? '／器官' + r.org : ''}${r.reg ? '／体制' + r.reg : ''}）${r.tie ? `・${r.tie.with} と同点（${r.tie.why}）` : ''}`, 'gem'));
   }
 
   // ---------- 獲得量プレビュー（UI用）：アクションを試し打ちして資源の差分を返す。実行不可なら null ----------
