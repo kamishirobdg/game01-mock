@@ -21,3 +21,15 @@ html #hdr .pill.off, html[data-skin] #hdr .pill.off { background:#b32d2e; color:
 @media (max-height:520px) { html #hdr, html[data-skin] #hdr { position:static; } } /* 横向きの携帯：貼りつくヘッダが画面の 8 割を覆っていた */
 /* 絵の横に祭壇を置くとき、払い口の額が枠からはみ出さないように見出しを上の行へ */
 html .panel.player.hasport .pbrow.altars { grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; } html .panel.player.hasport .pbrow.altars > b { grid-column:1 / -1; max-width:none; } html .panel.player.hasport .pbrow.altars > .slot.altar { padding-left:3px; padding-right:3px; }
+/* 過去の局面・試し打ち */
+:root #hdr > .sidebar.turnbar, :root #hdr:has(> .turnbar) > .sidebar.turnbar { flex-direction:row; justify-content:flex-start; align-content:center; height:auto; min-height:62px; max-height:none; overflow:visible; }
+#hdr .sidebar { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; background:#3d3480; color:#fff; border-radius:8px; padding:5px 10px; } #hdr .sidebar.try { background:#0e5f58; }
+#hdr .sidebar button { padding:3px 10px; min-height:30px; } #hdr .sidebar button:disabled { opacity:.45; } #hdr .sidebar .sidenav { display:inline-flex; gap:4px; } #hdr .sidebar .sidenav button { min-width:38px; }
+#hdr .sidebar .sidemsg { flex-basis:100%; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #hdr .sidebar .sidediff { display:inline-flex; flex-wrap:wrap; align-items:center; gap:3px; } #hdr .sidebar .up { color:#a6f0b4; } #hdr .sidebar .down { color:#ffb9b0; }
+#hdr .sidebar > b, #hdr .sidebar > span { align-self:center; margin:0; }
+#hdr .sidebar .sidehow { font-size:12px; white-space:nowrap; } #hdr .sidebar select { width:auto; padding:2px 4px; } #hdr .sidebar .sidenow { background:#c9302c; border-radius:6px; padding:2px 8px; }
+#hdr .turnbar .trybtn { margin-left:8px; font-size:12px; padding:2px 12px; white-space:nowrap; }
+.log.golog .l[data-i] { cursor:pointer; } .log .l.at { outline:2px solid #6a5be0; outline-offset:-2px; border-radius:4px; font-weight:600; } .log .l.later { opacity:.42; } .log .l.tried { background:rgba(20,150,136,.16); }
+.hookbox { margin:10px 0; } .hookbox summary, .statbox summary { cursor:pointer; padding:6px 0; } .hookbox .frow input { flex:1; min-width:0; }
+.statbox table.sttab { width:100%; border-collapse:collapse; margin:6px 0; } .statbox .sttab th, .statbox .sttab td { padding:4px 6px; text-align:right; font-size:13px; } .statbox .sttab th:first-child, .statbox .sttab td:first-child { text-align:left; } .statbox .frow select { width:auto; }
+.statbox .statrow { display:flex; align-items:center; gap:8px; font-size:12px; margin:3px 0; } .statbox .statrow span { flex:1; min-width:0; overflow-wrap:anywhere; } .statbox .statrow .rsdel { flex:none; padding:0 8px; }

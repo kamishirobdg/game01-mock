@@ -33,6 +33,24 @@
   function putRoom(code, info) { const L = rooms().filter(x => x.code !== code); L.unshift(Object.assign({ code, at: Date.now() }, info)); try { LS.setItem(ROOMS, JSON.stringify(L.slice(0, RMAX))); } catch (e) { } }
   function removeRoom(code) { try { LS.setItem(ROOMS, JSON.stringify(rooms().filter(x => x.code !== code))); } catch (e) { } }
 
+  // ---------- 成績 ----------
+  // 終わった対局を 1 件ずつ残す（控えとは別・この端末だけ）。1 件＝{ id, at, rules, ms, ps:[{ n 名前, s 種族, t 点, r 順位, b AI なら 1 }] }。同じ対局（id）は上書き
+  const RES = 'g01_results', REMAX = 500;
+  const results = () => read(RES, []).filter(x => x && x.id && Array.isArray(x.ps));
+  function addResult(rec) { const had = results(), L = had.filter(x => x.id !== rec.id); L.push(rec); L.sort((a, b) => (b.at || 0) - (a.at || 0)); try { LS.setItem(RES, JSON.stringify(L.slice(0, REMAX))); } catch (e) { } return L.length > had.length; }
+  function removeResult(id) { try { LS.setItem(RES, JSON.stringify(results().filter(x => x.id !== id))); } catch (e) { } }
+  // 席ごとに数える。key(席)＝まとめる名前（null は数えない）→ { 名前: { n 回数, win 1 位の回数, avg 平均点, rank 平均順位 } }
+  function tally(list, key) { const M = {}; list.forEach(g => g.ps.forEach(p => { const k = key(p); if (k === null || k === undefined) return; const x = M[k] || (M[k] = { n: 0, win: 0, sum: 0, rs: 0 }); x.n++; x.sum += p.t; x.rs += p.r; if (p.r === 1) x.win++; })); Object.values(M).forEach(x => { x.avg = x.sum / x.n; x.rank = x.rs / x.n; }); return M; }
+
+  // ---------- Discord への知らせ ----------
+  // ルームの人が入れたウェブフックへ、手を打った端末から送る。送り先は Discord のウェブフックの形だけを許す
+  const HOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+$/, hookOk = (u) => HOOK.test(String(u || '')), didOk = (d) => /^\d{15,22}$/.test(String(d || ''));
+  async function postHook(url, text, ids) {
+    if (!hookOk(url)) throw new Error('Discord のウェブフックの URL ではありません'); const us = (ids || []).filter(didOk);
+    let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ content: us.map(d => `<@${d}> `).join('') + text, allowed_mentions: { parse: [], users: us } }) }); } catch (e) { throw new Error('Discord につながりません'); }
+    if (!r.ok) throw new Error(r.status === 404 || r.status === 401 ? 'このウェブフックは使えません（消されたか、URL が違います）' : `Discord に送れませんでした（${r.status}）`);
+  }
+
   // ---------- 時間 ----------
   // 手の時刻（at）の並びから：所要＝始まりから終わりまで。人ごと＝前の手からその人の手までの合計（途中で長く離れた分 GAP を超える間は数えない＝日をまたぐ対局でも読める）
   const GAP = 30 * 60 * 1000;
@@ -68,5 +86,5 @@
   // 画面を見ているときは何もしない（番の帯と題の印がある）
   function turnNotice(title, body) { if (!soundOn() || !away()) return false; chime(); try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) { } show(title, body); return true; }
 
-  G.Session = { LS, saves, save, load, removeSave, migrate, rooms, putRoom, removeRoom, times, span, soundOn, setSound, unlock, turnNotice, canAsk, askNotify, notifyOn, clearNotice, away };
+  G.Session = { results, addResult, removeResult, tally, hookOk, didOk, postHook, LS, saves, save, load, removeSave, migrate, rooms, putRoom, removeRoom, times, span, soundOn, setSound, unlock, turnNotice, canAsk, askNotify, notifyOn, clearNotice, away };
 })(window.G1);

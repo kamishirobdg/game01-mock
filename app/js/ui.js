@@ -155,12 +155,12 @@
   const replayLocal = G.replayer(); // 増えた手だけを足して再生する（結果は G.rebuild と同じ）
   function rebuildState() {
     if (!game) { st = null; return; }
-    st = game.kind === 'online' ? Net.rebuild() : replayLocal(G.metaCompat(game.meta), game.entries); // 2026-11-30：preAll の無い保存（前の版）は前の決まりで再生
+    st = game.kind === 'online' ? Net.rebuild() : (game.trial ? replayTry : replayLocal)(G.metaCompat(game.meta), game.entries); // 2026-11-30：preAll の無い保存（前の版）は前の決まりで再生
     if (st && st.rejected && st.rejected.length) console.warn('rejected entries', st.rejected);
   }
   function isOnline() { return game && game.kind === 'online'; }
   function isBot(pid) { const m = isOnline() ? Net.meta : (game && game.meta); return !!(m && m.bots && m.bots.includes(pid)); }
-  function mine(pid) { if (isBot(pid)) return false; if (!isOnline()) return true; return Net.mySeats().includes(pid); }
+  function mine(pid) { if (isTry()) return side.own.includes(pid); if (isBot(pid)) return false; if (!isOnline()) return true; return Net.mySeats().includes(pid); }
   // この端末が操作する人間の席（1手戻すは、この席の直前の手まで戻す）
   function myHumanPids() { return st ? st.players.map(q => q.id).filter(pid => mine(pid)) : []; }
   const viewP = (p) => { if (!st || mine(p.id)) return p; const hs = myHumanPids(); return hs.length ? st.players[hs[0]] : p; }; // 2026-10-29：盤のコスト表示は「この端末で見ている人」の割引を反映する
@@ -175,6 +175,59 @@
     return h('div', { class: 'banner warn' }, `${by} の${u.type === 'undo' ? '「1手戻す」' : '「ラウンド頭へ」'}により、あなたの行動が取り消されました：`,
       hit.map(x => `${st.players[x.pid].name}の${ACT_JP[x.type] || x.type}`).join('・'), '　', h('button', { class: 'primary', onclick: () => { seenUndo = u.key; render(); } }, '了解'));
   }
+  // ---------- 過去の局面・試し打ち ----------
+  // side＝null ならいまの局面。それ以外は { kind:'past'|'try', game, st（本物の対局）… }。その間 game と st は見せている方（過去の局面・試しの卓）を指し、本物の対局は裏で進む
+  let side = null, inReal = 0, redraw = false; const replayTry = G.replayer(); let tryTimer = null;
+  const isPast = () => !!side && side.kind === 'past', isTry = () => !!side && side.kind === 'try';
+  // 本物の対局として動かす（届いた手・AI の手番・番の知らせ）。中で出た描き直しは、見せている方に戻してから 1 回
+  function onReal(fn) {
+    if (!side) return fn(); const s = side, g = game, t = st; side = null; game = s.game; st = s.st; inReal++;
+    try { return fn(); } finally { inReal--; if (game === s.game) { s.st = st; side = s; game = g; st = t; } if (redraw) { redraw = false; render(); } }
+  }
+  function getTimeline() { const on = isOnline(); return G.timeline(G.metaCompat(on ? Net.metaNamed() : game.meta), on ? Net.entries || [] : game.entries, on ? { otherUids: Net.otherUids, oks: Net.oksFor } : undefined); }
+  const posOfLog = (tl, i) => { const k = tl.lens.findIndex(n => n > i); return k < 0 ? tl.eff.length : k + 1; }; // ログの i 行目を出した手まで打った局面
+  function goPast(at) { // at＝手の数か、(tl, 今の位置) から手の数を返す関数
+    if (isTry() || !st) return; let s = side; if (!s) { const tl = getTimeline(); if (tl.eff.length <= tl.start) return toast('まだ手がありません', true); s = { kind: 'past', game, st, tl, n: tl.eff.length, my: myTurnNow() }; }
+    s.n = Math.max(s.tl.start, Math.min(s.tl.eff.length, typeof at === 'function' ? at(s.tl, s.n) : at)); side = s; st = s.tl.at(s.n); render();
+    const e = s.tl.eff[s.n - 1]; setTimeout(() => { if (side !== s) return; markLastSlot(s.n > s.tl.start ? entrySlot(e) : null); const l = $('.log .l.at'), b = l && l.closest('.log'); if (l && (l.offsetTop < b.scrollTop + b.offsetTop || l.offsetTop + l.offsetHeight > b.scrollTop + b.offsetTop + b.clientHeight)) b.scrollTop = l.offsetTop - b.offsetTop - b.clientHeight / 2; }, 0);
+  }
+  const roundJump = (d) => goPast((tl, n) => { const R = [tl.start].concat(tl.end.roundStarts || []).filter(x => x >= tl.start); return d < 0 ? R.filter(x => x < n).pop() ?? tl.start : R.find(x => x > n) ?? tl.eff.length; });
+  function goTry() { // いま（または見ている過去の局面）の写しを作る
+    if (isTry() || !st || st.phase !== 'play') return; const past = isPast() ? side : null, tl = past ? past.tl : getTimeline(), n = past ? past.n : tl.eff.length, real = past || { game, st }, my = past ? past.my : myTurnNow();
+    const c = G.cur(st).id, hs = myHumanPids(), me = !past && isOnline() && hs.length ? hs : [hs.includes(c) || past || !hs.length ? c : hs[0]]; // 自分の席（1 台で複数人のときは手番の人。過去の局面からはその手番の人）
+    const m = isOnline() ? Net.metaNamed() : game.meta; const g = { kind: 'local', trial: true, meta: Object.assign({}, G.metaCompat(m), { trial: 1, undoMode: 'free' }), entries: tl.eff.slice(0, n) };
+    side = { kind: 'try', game: real.game, st: real.st, own: me, me, how: 'skip', base: n, st0: st, my }; game = g; rebuildState(); side.log0 = st.log.length; tryOthers(); render();
+  }
+  function leaveSide() { if (!side) return; const s = side; side = null; clearTimeout(tryTimer); game = s.game; st = s.st; render(); }
+  function tryCut(n) { game.entries = game.entries.slice(0, n); rebuildState(); tryOthers(); render(); }
+  function tryBack() { const E = game.entries; let i = E.length; while (i > side.base) { i--; if (side.own.includes(E[i].pid) && E[i].type !== 'resolve') break; } tryCut(i); }
+  // ほかの人の手番：飛ばす（選択だけは AI が決める）・AI が打つ・自分で打つ
+  function tryMove(pid) { const B = G.Bot.BEAM, k = [B.depth, B.final]; B.depth = 1; B.final = false; try { return G.Bot.choose(st, pid); } finally { B.depth = k[0]; B.final = k[1]; } }
+  const tryTurn = () => st && st.phase === 'play' && !st.ended && !side.own.includes(G.cur(st).id) ? G.cur(st) : null;
+  function tryOthers() { if (side.how !== 'skip') return; for (let i = 0, p; i < 80 && (p = tryTurn()); i++) { const e = p.pending.length ? tryMove(p.id) : { pid: p.id, type: 'sitout' }; if (!e) return; game.entries.push(noSub(e)); rebuildState(); if (st.rejected.length) return; } }
+  function scheduleTry() { clearTimeout(tryTimer); if (!isTry() || side.how !== 'ai' || !tryTurn()) return; const s = side; tryTimer = setTimeout(() => { if (side !== s) return; const p = tryTurn(), e = p && tryMove(p.id); if (e) submit(e); }, 350); }
+  function tryHow(v) { side.how = v; side.own = v === 'self' ? st.players.map(q => q.id) : side.me; tryOthers(); render(); }
+  function sideBar() {
+    const b = (t, title, f, off, cls) => h('button', { type: 'button', title, 'aria-label': title, disabled: !!off, class: cls || null, onclick: f }, t), now = onReal(myTurnNow) && !side.my ? h('b', { class: 'sidenow' }, 'あなたの番です') : null, exit = b(isPast() ? 'いまの局面へ' : '終わる', 'いまの局面に戻る（Esc）', leaveSide, false, 'primary');
+    const where = st.phase === 'play' ? `R${st.round}` : '終了';
+    if (isPast()) {
+      const { tl, n } = side, first = n <= tl.start, last = n >= tl.eff.length; const seg = tl.end.log.slice(n > 1 ? tl.lens[n - 2] : 0, tl.lens[n - 1]), l = seg.find(x => x.kind === 'act') || seg[0];
+      return h('div', { class: 'turnbar sidebar past' }, h('b', null, '過去の局面', h('span', { class: 'tbrnd' }, `（${where}・${n - tl.start}/${tl.eff.length - tl.start}）`)),
+        h('span', { class: 'sidenav' }, b('⏮', '前のラウンドの頭へ', () => roundJump(-1), first), b('◀', '1 つ前（←）', () => goPast((t, k) => k - 1), first), b('▶', '1 つ後（→）', () => goPast((t, k) => k + 1), last), b('⏭', '次のラウンドの頭へ', () => roundJump(1), last)),
+        st.phase === 'play' ? b('ここから試す', 'この局面の写しで試しに打つ', goTry) : null, exit, now, h('div', { class: 'sidemsg' }, first ? '最初の手番の前' : l ? l.msg : ''));
+    }
+    const pid = side.own.length > 1 && side.how !== 'self' && side.own.includes(G.cur(st).id) ? G.cur(st).id : side.me[0], a = side.st0.players[pid], z = st.players[pid], d = {}; ['E', 'G', 'P', 'L', 'coop', 'gemsets'].forEach(k => { const v = (z[k] || 0) - (a[k] || 0); if (v) d[k] = v; }); G.TRACKS.forEach(t => { const v = z.gems[t] - a.gems[t]; if (v) d['gem_' + t] = v; });
+    const s0 = G.score(side.st0, a).total, s1 = G.score(st, z).total, none = game.entries.length <= side.base;
+    return h('div', { class: 'turnbar sidebar try' }, h('b', null, '試し打ち', h('span', { class: 'tbrnd' }, `（${where}${st.phase === 'play' && mine(G.cur(st).id) ? ` ${turnNo(G.cur(st))}手目` : ''}）`)),
+      h('span', { class: 'sidediff', title: '試し始めてからの増減' }, `${z.name} ${s1}点`, s1 !== s0 ? h('b', { class: s1 > s0 ? 'up' : 'down' }, `（${s1 > s0 ? '+' : ''}${s1 - s0}）`) : null, ' ', ...gainChips(d)),
+      h('label', { class: 'sidehow' }, 'ほかの人 ', h('select', { onchange: ev => tryHow(ev.target.value) }, ...[['skip', '飛ばす'], ['ai', 'AI が打つ'], ['self', '自分で打つ']].map(([v, t]) => h('option', { value: v, selected: side.how === v }, t)))),
+      b('1手戻す', '試しの手を 1 つ戻す', tryBack, none), b('最初から', '試し始めた局面に戻す', () => tryCut(side.base), none), exit, now);
+  }
+  document.addEventListener('keydown', ev => {
+    if (!side || ev.ctrlKey || ev.altKey || ev.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test((ev.target || {}).tagName || '') || $('#modal').classList.contains('open')) return;
+    if (ev.key === 'Escape') return leaveSide(); if (!isPast()) return; const f = { ArrowLeft: () => goPast((t, n) => n - 1), ArrowRight: () => goPast((t, n) => n + 1) }[ev.key]; if (f) { ev.preventDefault(); f(); }
+  });
+
   let botTimer = null;
   let thinking = null; // O-121：最終ラウンドを読んでいる途中（{ st, it }）。同じ局面のまま再描画されたら続ける
   function scheduleBot() {
@@ -186,7 +239,7 @@
     else if (st.phase === 'setup') pid = st.setupStep === 'draft' ? st.setupOrder[st.setupIdx] : st.setupIdx;
     if (pid === null || !isBot(pid)) return;
     let late = 0; if (isOnline()) { const r = Net.meta && Net.connected !== false ? Net.botRole() : null; if (!r) return; if (r === 'sub') late = 12000; } // オンラインではルームを作った端末が AI を動かす。その端末がいないときだけ、少し待ってから代わりに動かす
-    botTimer = setTimeout(() => {
+    botTimer = setTimeout(() => onReal(() => {
       { const m = isOnline() ? Net.meta : (game && game.meta); if (G.Bot && !G.Bot.BEAM.fromUrl) G.Bot.BEAM.depth = (m && m.aiDepth >= 1 && m.aiDepth <= 5) ? m.aiDepth : 1; if (G.Bot) { G.Bot.BEAM.final = !!(m && m.aiFinal); let coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e2) { } G.Bot.BEAM.budget = coarse ? 5000 : 3000; } } // O-121：meta.aiFinal＝最強（最終ラウンドを最終得点で読む） // v3.64：セットアップの「AI の読み」（meta.aiDepth）。URL の ?depth= があればそちら
       let e = null;
       if (st.phase === 'setup') {
@@ -196,14 +249,15 @@
         else if (st.setupStep === 'armTrait') e = { type: 'startTrait', pid, trait: pickR(G.armTraitOptions(st), 2) };
         else if (st.setupStep === 'draft') { const need = G.handSize(st); e = { type: 'draft', pid, cards: st.shared.cardPool.slice(0, need) }; }
       } else if (G.Bot.BEAM.final) { // O-121：最強＝全席 greedy の 2 手読み・最終ラウンドは打ち切りで読む（少しずつ進めて画面を固めない）
-        if (G.Bot.finalOn(st, pid)) { const th = thinking = { st, it: G.Bot.finalGen(st, pid) }; const step = () => { if (thinking !== th || st !== th.st) return; let r; const until = Date.now() + (document.hidden ? 900 : 40) /* 見ていない窓ではタイマーが 1 秒に 1 回になる */; do { r = th.it.next(); } while (!r.done && Date.now() < until); if (!r.done) { botTimer = setTimeout(step, 0); return; } thinking = null; if (!r.value) { toast('ボットが手詰まり', true); return; } submit(r.value); }; step(); return; }
+        if (G.Bot.finalOn(st, pid)) { const th = thinking = { st, it: G.Bot.finalGen(st, pid) }; const step = () => onReal(() => { if (thinking !== th || st !== th.st) return; let r; const until = Date.now() + (document.hidden ? 900 : 40) /* 見ていない窓ではタイマーが 1 秒に 1 回になる */; do { r = th.it.next(); } while (!r.done && Date.now() < until); if (!r.done) { botTimer = setTimeout(step, 0); return; } thinking = null; if (!r.value) { toast('ボットが手詰まり', true); return; } submit(r.value); }); step(); return; }
         e = G.Bot.choose(st, pid, 'greedy');
       } else e = G.Bot.choose(st, pid);
       if (!e) { toast('ボットが手詰まり', true); return; }
       submit(e);
-    }, fast ? 0 : 500 + late);
+    }), fast ? 0 : 500 + late);
   }
   async function submit(entry) {
+    if (isPast()) return false; if (isTry()) { if (entry.type === 'undo') { tryBack(); return true; } if (entry.type === 'undoRound') { tryCut(side.base); return true; } }
     entry = noSub(entry); if (entry && entry.at === undefined) entry = Object.assign({}, entry, { at: Date.now() }); // O-48：各手の時刻（CSV・JSON に残す）
     try {
       if (st && st.phase === 'play' && !['undo', 'undoRound', 'undoOk', 'undoCancel', 'chat'].includes(entry.type)) G.tryApply(st, entry);
@@ -211,10 +265,20 @@
     } catch (e) { toast(e.message, true); return false; }
     if (isOnline()) { // 自分の画面には押したときに入る（サーバの返事は待たない）。切れている間に打った手は、つながったときに古い順で割り込むので打たせない
       if (Net.connected === false) { toast('接続が切れています。つながってからもう一度', true); return false; }
-      const n0 = Net.entries.length; const pr = Net.push(entry).then(() => true, e => { toast('送信失敗：' + e.message, true); return false; }); if (Net.entries.length === n0) return await pr; }
-    else { game.entries.push(entry); rebuildState(); autosave(); render(); }
+      const n0 = Net.entries.length, was = turnOf(); const pr = Net.push(entry).then(() => true, e => { toast('送信失敗：' + e.message, true); return false; }); if (!['undo', 'undoRound', 'undoOk', 'undoCancel', 'chat'].includes(entry.type)) tellTurn(was, turnOf(), pr); if (Net.entries.length === n0) return await pr; }
+    else { game.entries.push(entry); rebuildState(); if (isTry()) tryOthers(); autosave(); render(); }
     return true;
   }
+
+  // Discord への番の知らせ：手を打った端末が、次の番の人（終わったときは全員）のうち、いま卓の画面を見ていない人に送る
+  function turnOf() { if (!st) return null; if (st.ended) return 'end'; if (st.phase === 'play') return G.cur(st).id; if (st.phase === 'setup') { const i = st.setupStep === 'draft' ? (st.setupOrder || [])[st.setupIdx] : st.setupIdx; return i === undefined ? null : i; } return null; }
+  function tellTurn(was, now, sent) {
+    if (!Net.hook || now === null || now === was) return; const seat = (i) => Net.seats[i], to = (now === 'end' ? st.players.map(q => q.id) : [now]).filter(i => !isBot(i) && seat(i) && seat(i).uid !== Net.uid && !Net.isWatching(seat(i).uid)); if (!to.length) return;
+    const url = Net.hook, text = (now === 'end' ? '対局が終わりました' : `${st.players[now].name} さんの番です${st.phase === 'play' ? `（R${st.round}）` : ''}`) + `\n${inviteUrl()}`, ids = [...new Set(to.map(i => seat(i).did).filter(Boolean))];
+    sent.then(ok => { if (ok) Ses.postHook(url, text, ids).catch(e => console.warn('discord', e.message)); });
+  }
+
+  if (window.__patchCheck) window.__submit = submit; // 確かめ用（test/online.js）
 
   // ---------- モーダル／トースト ----------
   // 2026-12-12 ユーザー指摘：携帯ではダイアログがヘッダと盤を覆い、自分の資源・ステータスが見えない → 枠の上に資源の行（ヘッダの写し）と「盤を見る」を出す（広い画面では CSS で隠す）
@@ -321,11 +385,12 @@
   // 対局中の画面は、変わった所だけを書き換える（js/patch.js）。ほかの画面と、画面が切り替わるときは丸ごと
   let drawn = null; // 今出ている対局の画面（卓ごと）
   function render() {
-    hideOTip(); turnNotice(); // O-103
+    if (inReal) { redraw = true; return; }
+    hideOTip(); onReal(turnNotice); // O-103
     const root = $('#app'), play = !!(game && st && st.phase === 'play'), keep = play && drawn === game && !!root.firstChild;
     const sv = keep ? null : saveScroll(root); const ae = document.activeElement, foc = !keep && ae && ae.dataset && ae.dataset.keep ? [ae.dataset.keep, ae.selectionStart, ae.selectionEnd] : null; if (foc) setTimeout(() => { const x = $(`[data-keep="${foc[0]}"]`); if (x && document.activeElement !== x && (!document.activeElement || document.activeElement === document.body)) { x.focus({ preventScroll: true }); try { x.setSelectionRange(foc[1], foc[2]); } catch (e) { } } }, 0);
     renderHeader();
-    setTimeout(scheduleBot, 0);
+    setTimeout(() => { onReal(scheduleBot); scheduleTry(); }, 0);
     const old = game && st && isOnline() && Net.newerVer() ? h('div', { class: 'banner warn' }, `新しい版（v${Net.newerVer()}）の人がいます。読み込み直すとそろいます　`, h('button', { class: 'primary', onclick: () => location.reload() }, '読み込み直す')) : null;
     if (play) {
       const next = h('div'); if (old) next.appendChild(old); const after = renderPlay(next); G.Patch.apply(root, next, keep); drawn = game; if (!keep) restoreScroll(root, sv);
@@ -356,7 +421,7 @@
       on.appendChild(jf);
     }
     box.appendChild(on);
-    box.appendChild(h('div', { class: 'mbtns' }, h('button', { onclick: importJson }, 'JSONをインポート')));
+    box.appendChild(h('div', { class: 'mbtns' }, h('button', { onclick: importJson }, 'JSONをインポート'), h('button', { onclick: showStats }, '成績')));
     return box;
   }
   // 続きから＝この端末の対局と、入ったことのあるルーム（新しい順・はじめは 4 件）
@@ -412,16 +477,17 @@
   function inviteUrl() { return location.origin + location.pathname + '?room=' + (game && game.code || ''); }
   // オンラインの知らせを受けて描き直す。手と卓の設定はその場で、席と接続（live）はまとめて
   let liveTimer = null, seenRej = null, seenChat = null, undoSeen, roomNote = '';
-  function onNet(kind) {
+  function onNet(kind) { onReal(() => onNetReal(kind)); }
+  function onNetReal(kind) {
     if (!isOnline()) return;
-    if (Net.gone) { const c = game.code; Net.leave(); Ses.removeRoom(c); dropRoomQuery(); game = null; st = null; const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; toast('ルームは削除されました', true); render(); return; }
-    if (kind === 'live') { clearTimeout(liveTimer); liveTimer = setTimeout(() => { if (isOnline()) { rebuildState(); render(); } }, 60); return; }
+    if (Net.gone) { const c = game.code; pendingBusy = false; clearTimeout(tryTimer); Net.leave(); Ses.removeRoom(c); dropRoomQuery(); game = null; st = null; const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; toast('ルームは削除されました', true); render(); return; }
+    if (kind === 'live') { clearTimeout(liveTimer); liveTimer = setTimeout(() => onReal(() => { if (isOnline()) { rebuildState(); render(); } }), 60); return; }
     rebuildState();
-    { const u = st && st.undoInfo ? st.undoInfo.key : null; if (undoSeen !== undefined && u !== undoSeen && askCancel) askCancel(); if (st) undoSeen = u; }
+    { const u = st && st.undoInfo ? st.undoInfo.key : null; if (undoSeen !== undefined && u !== undoSeen && askCancel && !inReal) askCancel(); if (st) undoSeen = u; }
     if (st) { // 自分の手が、ほかの人の手（アンドゥなど）と重なって入らなかったとき
       const rj = (st.rejected || []).filter(x => x.entry.uid === Net.uid && !isBot(x.entry.pid) && !/^undo/.test(x.entry.type)); if (seenRej === null) { if (Net.entries.length || kind === 'entries') seenRej = new Set(rj.map(x => x.entry.id)); } else rj.forEach(x => { if (!seenRej.has(x.entry.id)) { seenRej.add(x.entry.id); toast('ほかの人の手と重なったため、今の手は入りませんでした', true); } });
       { const cs = st.chats || []; if (seenChat !== null) cs.slice(seenChat).filter(c => c.uid !== Net.uid).slice(-1).forEach(c => toast(`${memoWho(c) || '見学'}：${c.text}`)); if (seenChat !== null || kind === 'entries') seenChat = cs.length; }
-      const info = gameInfo(), k = JSON.stringify([game.code, info]); if (k !== roomNote) { roomNote = k; Ses.putRoom(game.code, info); }
+      const info = gameInfo(), k = JSON.stringify([game.code, info]); if (k !== roomNote) { roomNote = k; Ses.putRoom(game.code, info); noteResult(); }
     }
     render();
   }
@@ -488,12 +554,11 @@
     const box = h('div', { class: 'sec seats' }, h('h3', null, `ルーム ${game.code}　参加端末：${Net.seatUids().length}`));
     box.appendChild(nameRow()); // O-50：部屋に入るときの名前（着席の前に入れる・あとから変えられる）
     st.players.forEach((p, i) => {
-      const s = Net.seats[i]; const isMe = s && s.uid === Net.uid;
-      box.appendChild(h('div', { class: 'seat' }, h('span', { class: 'mk p' + i }, i + 1), ` ${p.name}：`, isBot(i) ? 'AI' : s ? (isMe ? '自分' : seatAway(i) ? '他端末（接続なし）' : '他端末') : '空席', ' ',
-        isBot(i) ? null : !s ? h('button', { onclick: async () => { try { await Net.claimSeat(i, myName()); } catch (e) { toast(e.message, true); } } }, '着席') : isMe ? h('button', { onclick: () => Net.releaseSeat(i) }, '離席') : null));
+      box.appendChild(h('div', { class: 'seat' }, h('span', { class: 'mk p' + i }, i + 1), ` ${p.name}：`, seatTxt(i), ' ', ...seatBtns(i)));
     });
     { const url = inviteUrl(); const inp = h('input', { type: 'text', readonly: true, value: url, class: 'invite', onclick: (ev) => ev.target.select() }); // O-48：友人に送る URL
       box.appendChild(h('div', { class: 'frow' }, h('span', null, '招待 URL'), inp, h('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(url); toast('URL をコピーしました'); } catch (e) { inp.select(); toast('URL を選択しました（コピーしてください）'); } } }, 'コピー'))); }
+    box.appendChild(hookBox());
     box.appendChild(h('p', { class: 'note' }, 'この URL を送ると、相手はそのまま参加できます。各自が自分の席に「着席」してください（1 人で複数席に着けば 1 台で複数人分も回せます）。'));
     return box;
   }
@@ -503,16 +568,17 @@
   let homePid = null, wasMyTurn = false;
   function boardPid(cur) { if (mine(cur.id)) return (homePid = cur.id); const hs = myHumanPids(); if (!hs.length) return cur.id; if (homePid === null || !hs.includes(homePid)) homePid = hs[0]; return homePid; }
   function renderPlay(root) {
-    const p = G.cur(st); const can = mine(p.id);
+    const p = G.cur(st); const can = !isPast() && mine(p.id); roMsg = isPast() ? '過去の局面を見ています' : '他プレイヤーの手番';
     { const mt = myTurnNow(); if (mt && !wasMyTurn) { const back = $('#modal'); if (back.querySelector('.boardview')) { back.classList.remove('open'); back.onclick = null; back.innerHTML = ''; } } wasMyTurn = mt; } // O-164：ほかの人の盤面（見るだけ）を開いている間に自分の手番が来たら閉じる
     const bp = st.players[boardPid(p)];
     const dp = can ? p : bp; // 2026-12-04 ユーザー：ほかの人の手番の間も、共用の場の表示（次の段・値段・自分の印・見込み）はこの端末で操作する人の値で描く（手番の人には切り替えない）。進み具合はログ・他プレイヤーの欄・手番順の札で見る
     if (st.pendingUndo) root.appendChild(renderUndoBanner());
-    const un = renderUndoNotice(); if (un) { root.appendChild(un); if (renderUndoNotice._toasted !== st.undoInfo.key) { renderUndoNotice._toasted = st.undoInfo.key; toast('あなたの行動が巻き戻されました', true); } }
+    const lb = lentBanner(); if (lb) root.appendChild(lb);
+    const un = side ? null : renderUndoNotice(); if (un) { root.appendChild(un); if (renderUndoNotice._toasted !== st.undoInfo.key) { renderUndoNotice._toasted = st.undoInfo.key; toast('あなたの行動が巻き戻されました', true); } }
     const grid = h('div', { class: 'grid' + (can ? '' : ' ro') });
     const tabs = h('div', { class: 'tabs' }, h('button', { class: tab === 'organ' ? 'on' : '', onclick: () => { tab = 'organ'; render(); } }, '器官の場'), h('button', { class: tab === 'trait' ? 'on' : '', onclick: () => { tab = 'trait'; render(); } }, '形質プール'));
     { const colS = h('div', { class: 'col shared' }, renderRoundTrack(), renderTracks(dp, can), renderExcl(dp, can), renderShared(dp, can), tabs, (tab === 'organ' || boardOn()) ? renderOrganField(dp, can) : null, (tab !== 'organ' || boardOn()) ? renderTraitPool(dp, can) : null); grid.appendChild(boardOn() ? h('div', { class: 'bdscroll' }, colS) : colS); } // O-57：盤では器官の場と形質プールを両方出す // O-59：盤は横に送れる枠に入れる
-    grid.appendChild(h('div', { class: 'col me' }, renderPlayer(bp, bp.id === p.id && can), isOnline() && seatGap() ? renderSeatsMini() : null /* O-203：ルームの欄は空席があるときだけ（ほかはヘッダの「ルーム」の札から） */, renderOthers(bp), renderLog()));
+    grid.appendChild(h('div', { class: 'col me' }, renderPlayer(bp, bp.id === p.id && can), isOnline() && !side && seatGap() ? renderSeatsMini() : null /* O-203：ルームの欄は空席があるときだけ（ほかはヘッダの「ルーム」の札から） */, renderOthers(bp), renderLog()));
     root.appendChild(grid);
     return () => { const pend = p.pending[0]; if (pend && can) handlePending(p, pend); }; // 描き終わってから、選択があれば開く
   }
@@ -521,7 +587,7 @@
   function headerPids() { const hs = myHumanPids(); if (isOnline() || hs.length <= 1 || !st || st.phase !== 'play') return hs; const c = G.cur(st).id; return hs.includes(c) ? [c] : []; }
   // O-48：自分の番の知らせ（消えない帯・タブの題の印）と直前の手（ほかの人・AI の最後の 1 手）
   const BASE_TITLE = document.title; let peekPid = null; // O-52：手番順の札で選んだほかの人（資源の行を出す・1 度に 1 人）
-  function myTurnNow() { return !!(st && st.phase === 'play' && !st.ended && mine(G.cur(st).id)); }
+  function myTurnNow() { return !!(st && st.phase === 'play' && !st.ended && !isPast() && mine(G.cur(st).id)); }
   // 自分の番が来た・対局が終わったことを、この画面を見ていないときだけ音・振動・通知で知らせる（卓を開いた直後は鳴らさない）
   let noticed = null;
   function turnNotice() {
@@ -556,11 +622,12 @@
   let lastSeen = { key: null, t: 0 };
   // O-185：このラウンドでその人が何手目か＝ラウンドの頭からコマを使った行動の数＋1（コマを使わない行動・手番なしは数えない。行動の後の選び途中は今の手のまま）
   function turnNo(q) { let i = st.log.length - 1; while (i >= 0 && st.log[i].kind !== 'round') i--; let n = 0; for (let j = i + 1; j < st.log.length; j++) { const l = st.log[j]; if (l.kind === 'act' && l.p === q.id && !/ワーカー消費なし|手番なし/.test(l.msg)) n++; } const busy = q.pending && q.pending.length && !q.pending[0].pre; return n + (busy && n ? 0 : 1); }
+  const tryBtn = () => h('button', { type: 'button', class: 'trybtn', title: 'いまの局面の写しで試しに打つ（本物の対局には残らない・ほかの人には見えない）', onclick: goTry }, '試す');
   function turnBar() {
     const mt = myTurnNow(); document.title = (mt ? '● ' : '') + BASE_TITLE;
     const lm = lastOtherMove(); const out = h('div', { class: 'turnbar' + (mt ? ' mine' : '') });
-    if (mt) { const q = G.cur(st); const hs = myHumanPids(); out.appendChild(h('b', null, hs.length > 1 && !isOnline() ? `${q.name} の番です` : 'あなたの番です', h('span', { class: 'tbrnd' }, `（R${st.round} ${turnNo(q)}手目）`))); } // O-185（2026-12-07 ユーザー）：盤のラウンドの列の代わりに、今のラウンドと何手目かを手番の帯に
-    else if (st && st.phase === 'play' && !st.ended && isOnline()) { const q = G.cur(st); const s = Net.seats[q.id]; out.appendChild(h('span', { class: 'waitmv' }, h('span', { class: 'mk p' + q.id }, q.id + 1), ` ${q.name} の番${isBot(q.id) ? '（AI）' : s ? (seatAway(q.id) ? '（接続なし）' : '') : '（空席）'}を待っています`), Ses.soundOn() && Ses.canAsk() ? h('button', { type: 'button', class: 'asknt', title: 'この画面を見ていないときに、自分の番が来たら通知を出す', onclick: async () => { const ok = await Ses.askNotify(); toast(ok ? '自分の番が来たら通知します' : '通知は許可されていません', !ok); render(); } }, '番が来たら通知') : null); } // O-48：ほかの人の番の間も誰を待っているかを出す
+    if (mt) { const q = G.cur(st); const hs = myHumanPids(); out.append(h('b', null, hs.length > 1 && !isOnline() ? `${q.name} の番です` : 'あなたの番です', h('span', { class: 'tbrnd' }, `（R${st.round} ${turnNo(q)}手目）`)), tryBtn()); } // O-185（2026-12-07 ユーザー）：盤のラウンドの列の代わりに、今のラウンドと何手目かを手番の帯に
+    else if (st && st.phase === 'play' && !st.ended && isOnline()) { const q = G.cur(st); const s = Net.seats[q.id]; out.append(...[h('span', { class: 'waitmv' }, h('span', { class: 'mk p' + q.id }, q.id + 1), ` ${q.name} の番${isBot(q.id) ? '（AI）' : s ? (seatAway(q.id) ? '（接続なし）' : '') : '（空席）'}を待っています`), tryBtn(), aiSeatBtn(q.id), !aiSeatBtn(q.id) && Ses.soundOn() && Ses.canAsk() ? h('button', { type: 'button', class: 'asknt', title: 'この画面を見ていないときに、自分の番が来たら通知を出す', onclick: async () => { const ok = await Ses.askNotify(); toast(ok ? '自分の番が来たら通知します' : '通知は許可されていません', !ok); render(); } }, '番が来たら通知') : null].filter(Boolean)); } // O-48：ほかの人の番の間も誰を待っているかを出す
     { const rows = sinceRows(); if (rows && rows.some(r => !r.round)) { const box = h('div', { class: 'since' }); rows.forEach(r => box.appendChild(r.round ? h('div', { class: 'sv rd' }, `ラウンド ${r.round}`) : h('div', { class: 'sv' + (r.sub ? ' sub' : '') + (r.mine ? ' me' : '') }, h('span', { class: 'mk p' + r.p }, r.p + 1), h('b', null, st.players[r.p].name), ' ' + r.msg))); out.appendChild(box); setTimeout(() => { box.scrollTop = box.scrollHeight; }, 0); } } // O-50：自分の前回の手番から今までの手（「直前：」の 1 行を置き換え）
     if (lm) {
       const key = lm.i + ':' + st.log.length; if (lastSeen.key !== lm.i) { lastSeen = { key: lm.i, t: Date.now() }; setTimeout(() => { if (lastSeen.key === lm.i) markLastSlot(null); }, 4000); }
@@ -579,6 +646,7 @@
   function renderHeader() {
     const hd = $('#hdr'); hd.innerHTML = ''; if (!st || st.phase !== 'play') document.title = BASE_TITLE; // O-48：自分の番の印は対局中だけ
     hd.appendChild(h('a', { href: '../guide/', target: '_blank', rel: 'noopener', class: 'rulelink' }, 'ルール')); // 2026-10-28：「game01 モック」の表記は不要（1行に収める）
+    if (side && st.phase !== 'play') { hd.appendChild(sideBar()); return; }
     if (!st || st.phase !== 'play') { if (game && isOnline()) hd.appendChild(roomPill()); if (st && st.phase === 'end') hd.appendChild(h('span', { class: 'hbtns' }, h('button', { onclick: exportJson }, '保存(JSON)'), h('button', { onclick: exportCsv }, 'ログCSV'))); if (game) hd.appendChild(h('span', { class: 'hbtns' }, h('button', { onclick: quit }, '退出／新規'), game && isOnline() ? h('button', { onclick: deleteThisRoom }, 'ルーム削除') : null)); hd.appendChild(h('span', { class: 'hmenuwrap' }, ...dispGroup(false), verEl())); return; }
     { const O = st.shared && st.shared.oracle, oc = O && G.oracleCard(st) ? G.RULESETS[st.rules || 'v1'].oracle.cards[G.oracleCard(st)].text : null; hd.appendChild(h('span', { class: 'pill rpill', title: O ? 'ラウンドの神託：' + O.map((k, i) => `R${i + 1}　${G.oracleLabel(G.RULESETS[st.rules || 'v1'].oracle.cards[k])}`).join('／') : null }, `ラウンド ${st.round}/${G.RULESETS[st.rules || 'v1'].rounds || G.ROUNDS}`, oc ? h('small', { class: 'rorc', 'data-otip': fxOn() && G.FX && G.FX.lines(st, 'oracle', G.oracleCard(st)) ? `R${st.round}　${G.oracleLabel(G.RULESETS[st.rules || 'v1'].oracle.cards[G.oracleCard(st)])}` : null }, '・神託：', ...(fxOn() && G.FX && G.FX.lines(st, 'oracle', G.oracleCard(st)) ? [G.FX.render(G.FX.lines(st, 'oracle', G.oracleCard(st)), oc)] : [oc])) : null)); } // T51（O-99）：今のラウンドの神託（盤の画面でも見えるようにヘッダに 1 行）
     if (isOnline()) hd.appendChild(roomPill(showSeats)); // O-203：対局中の席と名前はここから
@@ -588,7 +656,7 @@
     { const hp0 = headerPids(); if (peekPid !== null && (!st.players[peekPid] || hp0.includes(peekPid))) peekPid = null;
       st.turnOrder.forEach((pid, i) => { const q = st.players[pid]; const other = !hp0.includes(pid); to.appendChild(h('span', { 'data-sp': q.species, class: 'chip' + (i === st.cur ? ' now' : '') + (q.left.W + q.left.AT === 0 ? ' done' : '') + (seatAway(pid) ? ' away' : '') + (other ? ' tap' : '') + (peekPid === pid ? ' peek' : ''), title: (seatAway(pid) ? '接続なし\n' : '') + (other ? (peekPid === pid ? 'もう一度押すと資源の行を閉じる' : '押すとこの人の資源を自分の資源の下に出す') : '') || null, onclick: other ? () => { peekPid = peekPid === pid ? null : pid; render(); } : null }, h('span', { class: 'mk p' + q.id }, q.id + 1), `${q.name} ${leftTxt(q)}`)); }); } // O-52：ほかの人の札を押すとその人の資源の行
     hd.appendChild(to);
-    { const tb = turnBar(); if (tb) hd.appendChild(tb); } // O-48：自分の番の帯・直前の手
+    { const tb = side ? sideBar() : turnBar(); if (tb) hd.appendChild(tb); } // O-48：自分の番の帯・直前の手
     // 自分の資源（毎手番見るのでヘッダに常時表示）：この端末の人間席ごとに E/G/P/L/協調＋次の収入
     const hres = h('span', { class: 'hres' });
     { const hp = headerPids(); (peekPid !== null ? [peekPid] : []).concat(hp).forEach(pid => { const q = st.players[pid]; const inc = G.income(q); const isPeek = !hp.includes(pid); const row = h('span', { class: 'hresp' + (isPeek ? ' peek' : '') }, h('span', { class: 'mk p' + q.id, title: q.name }, q.id + 1), isPeek ? h('b', { class: 'pkname' }, q.name) : null);
@@ -605,10 +673,12 @@
     if (hres.childNodes.length) hd.appendChild(hres);
     const btns = h('span', { class: 'hbtns menu' + (menuOpen ? '' : ' hidden') });
     btns.appendChild(hintBtn()); // O-122
+    if (side) { btns.appendChild(h('button', { onclick: () => { logOpen = !logOpen; render(); } }, logOpen ? 'ログを隠す' : 'ログ')); hd.appendChild(btns); return; }
     btns.appendChild(soundBtn());
     btns.appendChild(h('button', { title: '自分の直前の行動まで戻す（間にあるAI・他プレイヤーの行動も取り消される）', onclick: () => submit(undoEntry()) }, '1手戻す'));
     btns.appendChild(h('button', { title: 'このラウンドの頭（収入直後）まで戻す', onclick: () => { if (confirm('ラウンドの頭まで戻しますか？')) submit({ type: 'undoRound' }); } }, 'ラウンド頭へ'));
     btns.appendChild(h('button', { onclick: () => { logOpen = !logOpen; render(); } }, logOpen ? 'ログを隠す' : 'ログ'));
+    btns.appendChild(h('button', { title: 'これまでの局面を 1 手ずつ見る（ログの行を押しても、その時点の盤が出る）', onclick: () => goPast((tl, n) => n - 1) }, '過去の局面'));
     btns.appendChild(h('button', { title: '保存(JSON)・ログCSV・ルームにする', onclick: showRecord }, '記録'));
     btns.appendChild(h('button', { title: '検証用：手番プレイヤーの資源を書き換える（ログに残ります）', onclick: debugPanel }, 'デバッグ'));
     btns.appendChild(h('button', { onclick: quit }, '退出／新規'));
@@ -646,9 +716,9 @@
     const tb = h('table', null, h('tr', null, ...['順位', '名前', '合計', '痕跡', '祝福', RR.coef2 ? '繁栄度/成熟度' : '係数', (showDev || showOrg || showReg) ? '痕跡・祝福点' : null, showDev ? '発展度' : null, showOrg ? '器官' : null, showReg ? '体制' : null, showStar ? G.STAR_NAME : null].filter(Boolean).map(x => h('th', null, x))));
     st.result.forEach((r, i) => tb.appendChild(h('tr', null, ...[i + 1, r.name, r.total, r.real, r.vg, r.coef2 ? `×${r.cfB}/×${r.cfC}` : '×' + r.cf, (showDev || showOrg || showReg) ? r.core : null, showDev ? r.dev : null, showOrg ? (r.org || 0) : null, showReg ? r.reg : null, showStar ? (q => `${RR.star.lv1 ? G.starLvText(st, q.star | 0) : (q.star | 0) + ' 段'}・痕跡${q.starGem || 0}${q.starPros ? '・繁栄度+' + q.starPros : ''}`)(st.players[r.pid]) : null].filter(x => x !== null).map(x => h('td', null, String(x))))));
     box.appendChild(tb);
-    { const m = isOnline() ? Net.meta : game.meta, ents = isOnline() ? Net.entries : game.entries, T = Ses.times(ents, (!isOnline() && m && m.startedAt) || null, (m && m.bots) || []); // 所要と、人ごとの考えた時間（30 分を超えて空いた分は数えない）
+    if (!isTry()) { const m = isOnline() ? Net.meta : game.meta, ents = isOnline() ? Net.entries : game.entries, T = Ses.times(ents, (!isOnline() && m && m.startedAt) || null, (m && m.bots) || []); // 所要と、人ごとの考えた時間（30 分を超えて空いた分は数えない）
       const per = st.players.filter(q => T.per[q.id]).map(q => `${q.name} ${Ses.span(T.per[q.id])}`); if (T.total) box.appendChild(h('p', { class: 'restime' }, `所要 ${Ses.span(T.total)}`, per.length > 1 ? `（考えた時間：${per.join('・')}）` : '')); }
-    { const nx = isOnline() && Net.meta && Net.meta.next; box.appendChild(h('div', { class: 'mbtns' }, h('button', { class: 'primary', title: nx ? null : '同じ人数・設定・席で、場を引き直して始める', onclick: playAgain }, nx ? '次の卓へ' : 'もう一度'))); }
+    if (!side) { const nx = isOnline() && Net.meta && Net.meta.next; box.appendChild(h('div', { class: 'mbtns' }, h('button', { class: 'primary', title: nx ? null : '同じ人数・設定・席で、場を引き直して始める', onclick: playAgain }, nx ? '次の卓へ' : 'もう一度'), h('button', { title: '終わった局面を 1 手ずつ見る', onclick: () => goPast((tl, n) => n - 1) }, '振り返る'))); }
     if (st.hist && st.hist.length) {
       const hb = h('div', { class: 'hist' }, h('h3', null, 'ラウンド推移（各ラウンド開始時の得点）'));
       const t2 = h('table', null, h('tr', null, h('th', null, 'R'), ...st.players.map(p => h('th', null, p.name))));
@@ -684,7 +754,7 @@
   function check(action) { try { G.tryApply(st, noSub(action)); return null; } catch (e) { return e.message; } }
   // O-208：ヘッダの版の横に数値セット。O-214：試遊セットは短い名前（T67 試遊A）・固定した札は title と押したときのトースト（スマホ）
   function verEl() { const R = st && st.rules ? G.RULESETS[st.rules] || {} : null; const fx = R && R.fix ? G.trialFixText(st.rules) : ''; const tt = R ? '数値セット：' + (R.name || st.rules) + (fx ? '／場の固定：' + fx : '') : null; return h('small', { class: 'ver', title: tt, onclick: fx ? () => toast(tt) : null }, 'v' + (G.VERSION || '') + (R ? ' ' + (R.short || st.rules.toUpperCase()) : '')); }
-  function actBtn(attrs, reason, ...kids) { const b = h('button', attrs, ...kids); if (reason) { b.classList.add('na'); b.title = (b.title ? b.title + '\n' : '') + '× ' + reason; if (reason !== roMsg && !/の手番$/.test(reason)) G.Patch.bind(b, 'click', () => toast('× ' + reason, true), true); } return b; } // 2026-11-06 ユーザー指摘（T10-H3）：スマホではツールチップが見えず「暗いだけで理由が分からない」→ v3.69 で枠内に常時表示 → 2026-11-07 ユーザー指摘「選択したときに見えればよい。常時は邪魔」：押したときにトーストで出す（押した後の処理〔緊急発進のダイアログ等〕はそのまま続く）
+  function actBtn(attrs, reason, ...kids) { if (isPast()) attrs.onclick = null; const b = h('button', attrs, ...kids); if (reason) { b.classList.add('na'); b.title = (b.title ? b.title + '\n' : '') + '× ' + reason; if (reason !== roMsg && !/の手番$/.test(reason)) G.Patch.bind(b, 'click', () => toast('× ' + reason, true), true); } return b; } // 2026-11-06 ユーザー指摘（T10-H3）：スマホではツールチップが見えず「暗いだけで理由が分からない」→ v3.69 で枠内に常時表示 → 2026-11-07 ユーザー指摘「選択したときに見えればよい。常時は邪魔」：押したときにトーストで出す（押した後の処理〔緊急発進のダイアログ等〕はそのまま続く）
 
   // T4：社会トラック報酬から協調を外す（P／Wなし実行権）・知性Lv4＝形質-1
   const REW_SHORT_T4 = { social: { 2: 'P+{6}', 3: ['自由行動+1', 'P+{10}'], 4: '自由行動+1', 5: ['自由行動+2', '自由行動+1'] }, intel: { 4: '形質-{1}（恒久）' } };
@@ -1020,7 +1090,7 @@
 
   function renderPlayer(p, can) {
     const sp = G.SPECIES[p.species]; const sc = G.score(st, p); const inc = G.income(p);
-    const box = h('div', { class: 'panel player p' + p.id, 'data-sp': p.species }, h('div', { class: 'phead' }, art(SPECIES_ART[p.species] || 'species_wing', 'portrait'), h('h3', null, h('span', { class: 'mk p' + p.id }, p.id + 1), ` ${p.id !== G.cur(st).id ? '' : (can ? '手番' : isBot(p.id) ? '手番（AI）' : '手番（他端末）') + '：'}${p.name}（${sp.name}）`, h('small', { class: 'sub' }, `　残り ${p.lRemain} ラウンド`))));
+    const box = h('div', { class: 'panel player p' + p.id, 'data-sp': p.species }, h('div', { class: 'phead' }, art(SPECIES_ART[p.species] || 'species_wing', 'portrait'), h('h3', null, h('span', { class: 'mk p' + p.id }, p.id + 1), ` ${p.id !== G.cur(st).id ? '' : (can || mine(p.id) ? '手番' : isBot(p.id) ? '手番（AI）' : isTry() ? '手番' : '手番（他端末）') + '：'}${p.name}（${sp.name}）`, h('small', { class: 'sub' }, `　残り ${p.lRemain} ラウンド`))));
     // ① 資源トラック（E/G/P）＋生命核
     box.appendChild(h('div', { class: 'res' }, ...['E', 'G', 'P', 'L'].map(k => h('span', { class: 'rbox r' + k, title: `${RES_JP[k]}${k !== 'L' ? '　次の収入 +' + inc[k] : (G.RULESETS[st.rules || 'v1'].lYield ? `　毎ラウンド+1・収入時に保有1個につき${G.RULESETS[st.rules || 'v1'].yieldRes === 'P' ? 'P' : 'E'}+${(G.RULESETS[st.rules || 'v1'].yieldByRound ? G.RULESETS[st.rules || 'v1'].yieldByRound[Math.min(7, st.round + 1)] : G.RULESETS[st.rules || 'v1'].lYield) + (p.yieldAdd || 0)}${p.yieldMul > 1 ? '×' + p.yieldMul : ''}（${G.RULESETS[st.rules || 'v1'].noLSub ? '' : `${p.lValue || 3}E/G代用・`}${G.RULESETS[st.rules || 'v1'].noAdapt ? '' : '適応進化・'}緊急進出${G.RULESETS[st.rules || 'v1'].breedL ? '・L繁殖' : ''}）` : '　毎ラウンド+1（E3/G3代用・適応進化・緊急進出）')}` }, ic(k), h('b', null, String(p[k])), k !== 'L' && !lastR() ? h('small', null, `+${inc[k]}/R`) : null))));
     if (!lastR()) box.appendChild(h('div', { class: 'note', title: inc.parts.join('\n') }, `次の収入 E+${inc.E} G+${inc.G} P+${inc.P} L+1`)); // O-66：内訳は title（「マウスで」は書かない）
@@ -1080,8 +1150,33 @@
     return { diIncome: '消化：P を払うか選んでください', specialOrgan: '代謝 Lv4：特殊器官を 1 枚選んでください', boonOrgan: '未踏の糧：器官を 1 枚、無料で形成できます', boonPick: `開拓の報酬：${G.STAR_NAME}の印・札を 1 枚選んでください`, fkBreed: '孵化核：繁殖を 1 回（手番なし）行えます', starJump: `${G.STAR_JUMP_NAME}：${G.STAR_NAME}を 1 段進められます（${jumpTxt()}）`, prStar: `${pd.src || '遊泳核'}：${G.STAR_NAME}の進化を 1 回（手番なし）行えます`, prJump: `遊泳核：${G.STAR_NAME}を 1 段進められます（${jumpTxt()}・手番なし）`, lYield: '生命核の産出：受け取る資源を選んでください', foresee: pd.track ? `${pd.star ? '' : '先見：'}${G.TRACK_INFO[pd.track].name} Lv${pd.lv}★ の報酬を強・弱から選んでください` : '', /* T63（O-170）star＝★の強を受ける人の選択 */ /* T53（O-137） */ molt: '脱皮：E を払う回数を選んでください', recur: '回帰：もう 1 回起こす形質を選んでください', pray: '祈願：恩寵枠を使うか選んでください', cvIncome: pd.amt ? `${pd.src}：E${pd.amt.E}・G${pd.amt.G}・P${pd.amt.P} から 1 つ選んでください` : pd.src ? `${pd.src}：好きな資源+${pd.n}（E・G・P）を選んでください` : '収斂膜：収入時の追加資源を選んでください', wildColor: '共鳴膜：ワイルド色を選んでください', reMilestone: '感応系：再発動する到達済み報酬を選んでください', freeMass: '身体Lv3★先駆：淘汰を1回無料で実行してください', rewardTrait: pd.basic ? `${pd.src || (pd.weakOnly ? '転写腺' : '転写核')}：基本形質 1 枚を無料で取れます${pd.weakOnly ? '（弱で）' : ''}` : pd.freeMax ? (pd.weakOnly ? `転写腺：弱の値段が G${pd.freeMax} 以下の形質1枚を弱で無料で取れます` : `転写核：G${pd.freeMax} 以下の形質1枚を無料で取れます`) : '知性Lv3★先駆：形質1枚を割引で獲得できます', bonusAction: '知性Lv4：追加アクションを今すぐ実行してください（排他なしアクション／Eコスト半額／ワーカー不要）。対象以外はグレー表示', flSwap: '収入時の転流：E↔Gを振替できます', dgBuy: 'ラウンド開始時：遺伝記憶で形質1枚を割引で獲得できます（手番は消費しません）', join: `合流進出：資源枠を 1 つ使えます（残り ${pd.n} 回・見送ると消えます）`, flip: `${{ '3w': '知性 Lv3★ 弱', '5w': '知性 Lv5★ 弱', '5s': '知性 Lv5★ 強' }[pd.src] || '知性'}：${pd.n >= 99 ? '弱の形質を好きなだけ強に裏返せます' : pd.n === 1 ? `弱の形質 1 枚を強に裏返すか${pd.g ? ` G+${pd.g} か` : ''}を選んでください` : `弱の形質を ${pd.n} 枚まで強に裏返せます${pd.g ? `（裏返さない 1 枚につき G+${pd.g}）` : ''}`}`, learn: '知性 Lv3★：学習を選んでください', mutate: '知性 Lv4：変異（形質の入れ替え）を選んでください' }[pd.type] || '選択を解決してください'; // O-95：英字の種類名（flip など）をそのまま出さない
   }
   function seatGap() { return st.players.some((q, i) => !isBot(i) && !Net.seats[i]); } // O-203：人の席に空席がある
-  function showSeats() { const back = $('#modal'); back.innerHTML = ''; const close = () => { back.classList.remove('open'); back.onclick = null; }; const box = h('div', { class: 'modal-box' }, renderSeatsMini(), h('div', { class: 'mbtns' }, h('button', { type: 'button', class: 'primary esc', onclick: close }, '閉じる'), h('button', { type: 'button', title: 'このルームをサーバから削除して入口に戻る（全員の進行が消える）', onclick: () => { close(); deleteThisRoom(); } }, 'ルーム削除'))); box.addEventListener('click', ev => { if (ev.target.tagName === 'BUTTON' && /離席|着席/.test(ev.target.textContent)) setTimeout(close, 0); }); back.appendChild(box); back.classList.add('open'); back.onclick = (ev) => { if (ev.target === back) close(); }; } // O-203
-  function renderSeatsMini() { const box = h('div', { class: 'panel others seatsmini' }, h('h3', null, `ルーム ${game.code}`)); st.players.forEach((p, i) => { const s = Net.seats[i]; box.appendChild(h('div', { class: 'orow' }, h('span', { class: 'mk p' + i }, i + 1), ` ${p.name}：${isBot(i) ? 'AI' : s ? (s.uid === Net.uid ? '自分' : seatAway(i) ? '他端末（接続なし）' : '他端末') : '空席'} `, isBot(i) ? null : !s ? h('button', { onclick: () => Net.claimSeat(i, myName()).catch(e => toast(e.message, true)) }, '着席') : s.uid === Net.uid ? h('button', { onclick: () => Net.releaseSeat(i) }, '離席') : null)); }); box.appendChild(nameRow()); return box; }
+  // 席の様子と、押せる物（着席・離席・AI に任せる・戻す）。AI に任せても席の持ち主は残り、本人が戻れる
+  const lent = (i) => isBot(i) && !!Net.seats[i], playing = () => !!st && st.phase === 'play' && !st.ended;
+  function seatTxt(i) { const s = Net.seats[i], me = s && s.uid === Net.uid; return isBot(i) ? (s ? `AI（${me ? '自分' : 'ほかの人'}の代わり）` : 'AI') : s ? (me ? '自分' : seatAway(i) ? '他端末（接続なし）' : '他端末') : '空席'; }
+  const seatDo = (f) => f().catch(e => toast(e.message, true));
+  function lendSeat(i) { return okAsk(`AI に任せる：${st.players[i].name} の席をここから AI が打ちます。あとで人に戻せます`).then(ok => { if (ok && isOnline() && !isBot(i)) return seatDo(() => Net.setBot(i, true)); }); }
+  function seatBtns(i) {
+    const s = Net.seats[i], me = s && s.uid === Net.uid, b = (t, f) => h('button', { type: 'button', onclick: f }, t);
+    if (lent(i)) return [me || Net.isHere(s.uid) ? b(me ? '自分で打つ' : '人に戻す', () => seatDo(() => Net.setBot(i, false))) : b('席を空ける', () => seatDo(() => Net.freeSeat(i)))];
+    if (isBot(i)) return []; return [!s ? b('着席', () => seatDo(() => Net.claimSeat(i, myName(), myDid()))) : me ? b('離席', () => seatDo(() => Net.releaseSeat(i))) : null, playing() && (!s || me || seatAway(i)) ? b('AI に任せる', () => lendSeat(i)) : null].filter(Boolean);
+  }
+  const aiSeatBtn = (i) => isOnline() && !isBot(i) && playing() && (!Net.seats[i] || seatAway(i)) ? h('button', { type: 'button', class: 'asknt', onclick: () => lendSeat(i) }, 'AI に任せる') : null;
+  function lentBanner() { const L = isOnline() && playing() ? st.players.map(q => q.id).filter(i => lent(i) && Net.seats[i].uid === Net.uid) : []; return L.length && !side ? h('div', { class: 'banner warn' }, `${L.map(i => st.players[i].name).join('・')} の席は AI が打っています　`, h('button', { class: 'primary', onclick: () => seatDo(() => Promise.all(L.map(i => Net.setBot(i, false)))) }, '自分で打つ')) : null; }
+  // Discord への番の知らせ（ルームごと・ルームの全員に共通）。自分の ID を入れると、名指しで呼ばれる
+  const DID_KEY = 'g01_did', HOOK_KEY = 'g01_hook', lsGet = (k) => Ses.LS.getItem(k) || ''; const myDid = () => { const d = lsGet(DID_KEY); return Ses.didOk(d) ? d : ''; }; let hookOpen = false;
+  function hookBox() {
+    const url = h('input', { type: 'text', placeholder: Net.hook ? '設定済み（入れると替わる）' : 'https://discord.com/api/webhooks/…', value: Net.hook ? '' : lsGet(HOOK_KEY), autocomplete: 'off' }), did = h('input', { type: 'text', inputmode: 'numeric', placeholder: '数字だけの ID（任意）', value: lsGet(DID_KEY), autocomplete: 'off' }), again = () => { const o = $('.hookbox'); if (o) o.replaceWith(hookBox()); }, set = (k, v) => { try { Ses.LS.setItem(k, v); } catch (e) { } };
+    const run = (f, msg) => async () => { try { await f(); toast(msg); setTimeout(again, 150); } catch (e) { toast(e.message, true); } };
+    const save = run(async () => { const u = url.value.trim(); if (!Ses.hookOk(u)) throw new Error('Discord のウェブフックの URL を入れてください'); await Net.setHook(u); set(HOOK_KEY, u); }, 'Discord に番を知らせます');
+    const saveId = run(async () => { const d = did.value.trim(); if (d && !Ses.didOk(d)) throw new Error('ユーザー ID は 15〜22 桁の数字です'); set(DID_KEY, d); await Promise.all(Net.mySeats().map(i => Net.setSeatDid(i, d))); }, '自分の ID を保存しました');
+    return h('details', { class: 'hookbox', open: hookOpen, ontoggle: ev => { hookOpen = ev.target.open; } }, h('summary', null, `Discord に番を知らせる：${Net.hook ? 'オン' : 'オフ'}`),
+      h('div', { class: 'frow' }, h('span', null, 'ウェブフック'), url, h('button', { type: 'button', onclick: save }, '保存')),
+      h('div', { class: 'frow' }, h('span', null, '自分の ID'), did, h('button', { type: 'button', onclick: saveId }, '保存')),
+      Net.hook ? h('div', { class: 'mbtns' }, h('button', { type: 'button', onclick: run(() => Ses.postHook(Net.hook, `番の知らせのテストです（ルーム ${game.code}）`, [myDid()]), '送りました') }, 'テストを送る'), h('button', { type: 'button', onclick: run(() => Net.setHook(null), '知らせを切りました') }, 'オフにする')) : null,
+      h('p', { class: 'note' }, 'ウェブフックは Discord のチャンネルの設定（連携サービス）で作れます。このルームの人は全員、このチャンネルに投稿できるようになります。画面を見ている人には送りません。'));
+  }
+  function showSeats() { const back = $('#modal'); back.innerHTML = ''; const close = () => { back.classList.remove('open'); back.onclick = null; }; const box = h('div', { class: 'modal-box' }, renderSeatsMini(), hookBox(), h('div', { class: 'mbtns' }, h('button', { type: 'button', class: 'primary esc', onclick: close }, '閉じる'), h('button', { type: 'button', title: 'このルームをサーバから削除して入口に戻る（全員の進行が消える）', onclick: () => { close(); deleteThisRoom(); } }, 'ルーム削除'))); box.addEventListener('click', ev => { if (ev.target.tagName === 'BUTTON' && /離席|着席|AI に任せる|自分で打つ|人に戻す|席を空ける/.test(ev.target.textContent)) setTimeout(close, 0); }); back.appendChild(box); back.classList.add('open'); back.onclick = (ev) => { if (ev.target === back) close(); }; } // O-203
+  function renderSeatsMini() { const box = h('div', { class: 'panel others seatsmini' }, h('h3', null, `ルーム ${game.code}`)); st.players.forEach((p, i) => { box.appendChild(h('div', { class: 'orow' }, h('span', { class: 'mk p' + i }, i + 1), ` ${p.name}：${seatTxt(i)} `, ...seatBtns(i))); }); box.appendChild(nameRow()); return box; }
   // O-50：名前（ネット対戦）。この端末に記憶し、着席中の自分の席にも反映する（あとから変えられる）
   const NAME_MAX = 8, NAME_KEY = 'g01_name';
   function cleanName(s) { return Array.from(String(s || '').replace(/\s+/g, ' ').trim()).slice(0, NAME_MAX).join(''); }
@@ -1109,10 +1204,11 @@
   }
   function renderLog() {
     if (!logOpen) return h('div');
-    const box = h('div', { class: 'panel logp' }, h('h3', null, 'ログ'), memoRow());
-    const ul = h('div', { class: 'log' });
-    const N = st.log.length, from = Math.max(0, N - 120), cs = (st.chats || []).map(c => Object.assign({}, c, { i: Math.min(c.i, N) })); const memo = (i) => cs.filter(c => c.i === i).reverse().forEach(c => ul.appendChild(memoLine(c))); memo(N); // メモは書いたときの位置に挟む
-    st.log.slice(from).map((l, k) => [l, from + k]).reverse().forEach(([l, i]) => (ul.appendChild(h('div', { class: 'l ' + l.kind + (l.p !== null && l.p !== undefined ? ' p' + l.p : '') }, `R${l.r} ${l.msg}`, l.d > 0 ? h('b', { class: 'lgain' }, ` +${l.d}点`) : null)), i > from ? memo(i) : null)); // O-120：その手で点が増えたときだけ
+    const box = h('div', { class: 'panel logp' }, h('h3', null, 'ログ'), side ? null : memoRow());
+    const past = isPast() ? side : null, L = past ? past.tl.end.log : st.log, a0 = past && past.n > past.tl.start ? past.tl.lens[past.n - 2] || 0 : past ? -1 : 0, a1 = past ? past.tl.lens[past.n - 1] || 0 : 0, lc = (i) => past ? (i >= a1 ? ' later' : a0 >= 0 && i >= a0 ? ' at' : '') : isTry() && i >= side.log0 ? ' tried' : '';
+    const ul = h('div', isTry() ? { class: 'log' } : { class: 'log golog', title: '押すとその時点の盤を出す', onclick: ev => { const x = ev.target.closest('[data-i]'); if (x && !String(window.getSelection() || '')) goPast(tl => posOfLog(tl, +x.dataset.i)); } });
+    const N = L.length, from = past ? 0 : Math.max(0, N - 120), cs = ((past ? past.tl.end : st).chats || []).map(c => Object.assign({}, c, { i: Math.min(c.i, N) })); const memo = (i) => cs.filter(c => c.i === i).reverse().forEach(c => ul.appendChild(memoLine(c))); memo(N); // メモは書いたときの位置に挟む
+    L.slice(from).map((l, k) => [l, from + k]).reverse().forEach(([l, i]) => (ul.appendChild(h('div', { 'data-i': i, class: 'l ' + l.kind + (l.p !== null && l.p !== undefined ? ' p' + l.p : '') + lc(i) }, `R${l.r} ${l.msg}`, l.d > 0 ? h('b', { class: 'lgain' }, ` +${l.d}点`) : null)), i > from ? memo(i) : null)); // O-120：その手で点が増えたときだけ
     box.appendChild(ul); return box;
   }
 
@@ -1442,9 +1538,35 @@
   // ---------- 保存・書き出し ----------
   // 対局ごとに別の控えに残す（新しい対局・読み込みで前の対局を消さない）。?demo= の確認用の卓は残さない
   let saveWarned = false;
-  function autosave() { if (!game || isOnline() || game.demo) return; if (!Ses.save(game, gameInfo()) && !saveWarned) { saveWarned = true; toast('この端末に保存できませんでした。「保存(JSON)」で残せます', true); } }
+  function autosave() { if (!game || isOnline() || game.demo || game.trial) return; noteResult(); if (!Ses.save(game, gameInfo()) && !saveWarned) { saveWarned = true; toast('この端末に保存できませんでした。「保存(JSON)」で残せます', true); } }
   function openSave(id) { const g = Ses.load(id); if (!g) { toast('保存が見つかりません', true); Ses.removeSave(id); render(); return; } openGame(g); }
   function openGame(g) { const was = game; try { game = g; noticed = null; rebuildState(); render(); } catch (e) { game = was; rebuildState(); render(); toast('読み込み失敗：' + e.message, true); } }
+  // ---------- 成績 ----------
+  // いまの st（終わった対局）を 1 件の記録にする。id＝シードと最初の手の時刻（保存(JSON)で持ち出しても同じ）
+  function resultRec(g) {
+    if (!st || !st.ended || !st.result || !g) return null; const on = g.kind === 'online', m = on ? Net.meta : g.meta, E = on ? Net.entries : g.entries, at = E.map(e => e.at).filter(Boolean), bots = m.bots || [];
+    return { id: `${st.seed}:${at[0] || st.log.length}`, at: at[at.length - 1] || Date.now(), rules: st.rules || 'v1', ms: Ses.times(E, (!on && m.startedAt) || null, bots).total, ps: st.result.map((r, i) => Object.assign({ n: r.name, s: st.players[r.pid].species, t: r.total, r: i + 1 }, bots.includes(r.pid) ? { b: 1 } : {})) };
+  }
+  function noteResult() { if (st && st.ended && game && !game.demo && !game.trial) { const r = resultRec(game); if (r) Ses.addResult(r); } }
+  // 保存(JSON)の形の対局を数えに入れる（終わっていなければ入れない）
+  function addFinished(g) { const kg = game, ks = st; try { game = g; st = G.rebuild(G.metaCompat(g.meta), g.entries); const r = resultRec(g); return r ? Ses.addResult(r) : false; } catch (e) { return false; } finally { game = kg; st = ks; } }
+  let statRules = '', statWho = 'all', statSeen = false;
+  function showStats() {
+    if (!statSeen) { statSeen = true; const have = new Set(Ses.results().map(r => r.at)); Ses.saves().filter(x => x.ended).forEach(x => { const g = Ses.load(x.id); if (g && !have.has(Math.max(0, ...g.entries.map(e => e.at || 0)))) addFinished(g); }); } // 前の版で終えた控えも入れる
+    const back = $('#modal'); back.innerHTML = ''; const close = () => { back.classList.remove('open'); back.onclick = null; }, all = Ses.results(), short = (k) => (G.RULESETS[k] || {}).short || String(k).toUpperCase(), sets = [...new Set(all.map(r => r.rules))]; if (statRules && !sets.includes(statRules)) statRules = '';
+    const L = all.filter(r => !statRules || r.rules === statRules), pct = (x) => `${x.win}（${Math.round(x.win / x.n * 100)}%）`, table = (head, M, keys, name) => h('table', { class: 'sttab' }, h('tr', null, ...[head, '回数', '1 位', '平均点', '平均順位'].map(t => h('th', null, t))), ...keys.map(k => h('tr', null, ...[name(k), M[k].n, pct(M[k]), Math.round(M[k].avg), M[k].rank.toFixed(1)].map(t => h('td', null, String(t))))));
+    const sel = (v, opts, f) => h('select', { onchange: ev => { f(ev.target.value); showStats(); } }, ...opts.map(([k, t]) => h('option', { value: k, selected: k === v }, t)));
+    const S = Ses.tally(L, p => statWho === 'man' && p.b ? null : p.s), P = Ses.tally(L, p => p.b ? null : p.n), ms = L.filter(r => r.ms > 0), z = (n) => String(n).padStart(2, '0'), day = (t) => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+    const box = h('div', { class: 'modal-box statbox' }, h('h3', null, '成績'));
+    if (all.length) box.append(h('div', { class: 'frow' }, sel(statRules, [['', 'すべてのセット']].concat(sets.map(k => [k, short(k)])), v => { statRules = v; }), sel(statWho, [['all', 'AI の席も数える'], ['man', '人の席だけ']], v => { statWho = v; })), h('p', { class: 'note' }, `${L.length} 局${ms.length ? `・平均 ${Ses.span(ms.reduce((a, r) => a + r.ms, 0) / ms.length)}` : ''}（この端末で終えた対局）`), table('種族', S, Object.keys(G.SPECIES).filter(k => S[k]), k => G.SPECIES[k].name),
+      h('details', null, h('summary', null, '対局ごと'), ...L.slice(0, 100).map(r => h('div', { class: 'statrow' }, h('span', null, `${day(r.at)}　${short(r.rules)}　`, r.ps.map(p => `${p.n}${p.b ? '（AI）' : ''} ${p.t}`).join('・')), h('button', { type: 'button', class: 'rsdel', title: '成績から外す', 'aria-label': '外す', onclick: () => { Ses.removeResult(r.id); showStats(); } }, '×')))),
+      Object.keys(P).length ? h('details', null, h('summary', null, 'プレイヤーごと'), table('名前', P, Object.keys(P).sort((a, b) => a.localeCompare(b, 'ja')), k => k)) : null);
+    else box.appendChild(h('p', { class: 'note' }, 'まだありません'));
+    box.appendChild(h('div', { class: 'mbtns' }, h('button', { type: 'button', class: 'primary esc', onclick: close }, '閉じる'), h('button', { type: 'button', title: '終わった対局の保存(JSON)を成績に足す（いくつでも）', onclick: addStatFiles }, 'JSON から足す')));
+    back.appendChild(box); back.classList.add('open'); back.onclick = (ev) => { if (ev.target === back) close(); };
+  }
+  function addStatFiles() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.multiple = true; i.onchange = async () => { let n = 0; for (const f of i.files) { try { const d = JSON.parse(await f.text()); if (d && d.meta && Array.isArray(d.meta.players) && Array.isArray(d.entries) && addFinished({ kind: 'local', meta: d.meta, entries: d.entries })) n++; } catch (e) { } } toast(`${n} 局を足しました` + (n < i.files.length ? `（${i.files.length - n} 件は途中の対局か、もう入っています）` : ''), !n); showStats(); }; i.click(); }
+
   function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
   function exportJson() { if (!game) return; const data = isOnline() ? { kind: 'local', meta: Net.metaNamed(), entries: Net.entries } : game; /* O-50：席の名前を入れた meta */ download(`game01_${data.meta.seed}.json`, JSON.stringify(data, null, 1), 'application/json'); }
   function importJson() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json'; i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { const d = JSON.parse(t); if (!d || !d.meta || !Array.isArray(d.meta.players) || !Array.isArray(d.entries)) throw new Error('このアプリの保存(JSON)ではありません'); openGame({ kind: 'local', meta: d.meta, entries: d.entries }); autosave(); }).catch(e => toast(e.message, true)); }; i.click(); }

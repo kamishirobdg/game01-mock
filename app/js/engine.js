@@ -31,7 +31,7 @@
     const st = {
       version: 1,
       preAll: opts.preAll !== 0 && opts.preAll !== false, // 2026-11-30（ユーザー指摘）：ラウンド頭の収入時の選択（遺伝記憶の購入・利回りの選択など）は全員が手番順に済ませてから最初の手番に入る。前の版の保存（meta.preAll＝0）は前の決まり（本人の手番で解決）のまま再生する
-      seed: opts.seed | 0, rngState: opts.seed | 0,
+      seed: opts.seed | 0, rngState: opts.seed | 0, ...(opts.trial ? { trial: true } : {}), // trial＝画面の「試し打ち」の卓（本物の対局ではない）
       mode: opts.mode || 'expert',
       slotSet: opts.slots === 'm4' ? 'm4' : 'v7', // 資源獲得スロット：v7=現行7／m4=統合4（試作）
       rules, // ルールセット：v1=現行／t1・t2=仮値セット（試作）
@@ -1717,6 +1717,9 @@
     throw new Error('不明な保留');
   };
 
+  // 試し打ちの卓だけ：ほかの人の手番を、何もせずコマを 1 つ使って飛ばす（本物の対局では断る）
+  ACTIONS.sitout = function (st, p) { if (!st.trial) throw new Error('試し打ちだけの手です'); if (p.left.AT > 0) p.left.AT -= 1; else if (p.left.W > 0) p.left.W -= 1; else throw new Error('コマが残っていません'); log(st, p.id, `${p.name}：（飛ばす）`); return true; };
+
   // ---------- 公開API ----------
   const BONUS_OK = { track: 1, breed: 1, organ: 1, scan: 1, convert: 1, reserve: 1, card: 1, stAct: 1, crystal: 1, premium: 1, lCrystal: 1, coopCrystal: 1 };
   function apply(st, action, noSnap) { // noSnap＝巻き戻し用の複製を作らない（O-113・試しの適用 tryApply 専用＝例外のとき状態ごと捨てるので要らない）
@@ -1773,10 +1776,10 @@
   const MARK = 10;
   const copyState = (s) => { const lg = s.log, hh = s.hist; s.log = []; if (hh) s.hist = []; let c; try { c = clone(s); } finally { s.log = lg; if (hh) s.hist = hh; } c.log = lg.slice(); if (hh) c.hist = hh.slice(); return c; }; // ログと推移の行は足すだけで書き換えないので共有する
   function replayCore(meta, opts) {
-    const eff = [], rejected = [], marks = [], chats = []; let st = null, pendingUndo = null, undoInfo = null, n = 0;
-    const from = (len) => { // 有効な手の先頭 len 件の状態を作る（近い写しから）
-      while (marks.length && marks[marks.length - 1].n > len) marks.pop();
-      const m = marks[marks.length - 1]; let s, k = 0, lastRound = 0;
+    const eff = [], rejected = [], marks = [], chats = [], lens = []; let st = null, playAt = null, pendingUndo = null, undoInfo = null, n = 0;
+    const from = (len, keep) => { // 有効な手の先頭 len 件の状態を作る（近い写しから）。keep＝見るだけ（後ろの写しを捨てない）
+      if (!keep) while (marks.length && marks[marks.length - 1].n > len) marks.pop();
+      const m = keep ? marks.filter(x => x.n <= len).pop() : marks[marks.length - 1]; let s, k = 0, lastRound = 0;
       if (m) { s = copyState(m.st); k = m.n; lastRound = m.round; } else { s = newGame(meta); s.roundStarts = []; }
       for (let i = k; i < len; i++) { applyEntry(s, eff[i]); if (s.round > lastRound) { s.roundStarts.push(i + 1); lastRound = s.round; } }
       s._lr = s.round; // O-40：戻したあとの最初の手を R の頭と誤って記録しないように（「ラウンド頭へ」が戻したあとの 1 手目までしか戻らなかった）
@@ -1796,18 +1799,20 @@
           if (pids && !removed.some(x => pids.includes(x.pid))) { removed.forEach(x => eff.push(x)); removed.length = 0; }
         } else { const rs = st.roundStarts.length ? st.roundStarts[st.roundStarts.length - 1] : 0; const cut = Math.min(eff.length, rs); removed.push(...eff.slice(cut)); eff.length = cut; }
         undoInfo = { key: e.id || ('local' + idx), uid: e.uid, type: e.type, removed: removed.map(x => ({ pid: x.pid, type: x.type })) };
-        st = from(eff.length); pendingUndo = null; return;
+        if (playAt !== null && eff.length < playAt) playAt = null; st = from(eff.length); pendingUndo = null; return;
       }
       if (e.type === 'chat') { chats.push({ i: st.log.length, r: st.round, pid: e.pid, uid: e.uid, name: e.name, text: String(e.text || '').slice(0, 200), at: e.at }); return; } // 対局中のメモ（状態は変えない・前の版では読み飛ばされる）
       if (e.type === 'undoOk' || e.type === 'undoCancel' || e.type === 'seat') { if (e.type === 'undoCancel') pendingUndo = null; return; }
       try {
-        applyEntry(st, e); eff.push(e); if (st.round > (st.roundStarts.length ? st._lr || 0 : 0)) { if (!st.roundStarts.length || st.roundStarts[st.roundStarts.length - 1] !== eff.length) { if (st.round > (st._lr || 0)) st.roundStarts.push(eff.length); } } st._lr = st.round;
+        applyEntry(st, e); eff.push(e); lens.length = eff.length - 1; lens.push(st.log.length); if (playAt === null && st.phase !== 'setup') playAt = eff.length; if (st.round > (st.roundStarts.length ? st._lr || 0 : 0)) { if (!st.roundStarts.length || st.roundStarts[st.roundStarts.length - 1] !== eff.length) { if (st.round > (st._lr || 0)) st.roundStarts.push(eff.length); } } st._lr = st.round;
         if (eff.length % MARK === 0) marks.push({ n: eff.length, round: st.round, st: copyState(st) });
       } catch (err) { rejected.push({ entry: e, error: err.message }); }
     };
     const finish = () => { st.pendingUndo = pendingUndo; st.rejected = rejected.slice(); st.effective = eff.length; st.undoInfo = undoInfo; st.chats = chats.slice(); return st; }; // undoInfo＝直近に成立したアンドゥ（巻き込まれた手の通知用）
-    return { step, finish, fork: () => { st = copyState(st); } };
+    return { step, finish, fork: () => { st = copyState(st); }, eff, lens, playAt: () => playAt, at: (len) => from(len, true) };
   }
+  // 過去の局面を見るための口：eff＝取り消しを除いた手の列・lens[i]＝i+1 件目までのログの行数・start＝最初の手番の前・at(n)＝n 件目まで打った局面・end＝今の状態
+  function timeline(meta, entries, opts) { const c = replayCore(meta, opts || {}); entries.forEach(e => c.step(e)); const end = c.finish(), start = Math.min(c.playAt() === null ? c.eff.length : c.playAt(), c.eff.length); return { eff: c.eff.slice(), lens: c.lens.slice(0, c.eff.length), start, end, at: (n) => { const s = c.at(n); s.pendingUndo = null; s.rejected = []; s.effective = n; s.undoInfo = null; s.chats = []; return s; } }; }
   // 2026-12-25：画面用。前の呼び出しの続きだけを足す（手を打つたびに先頭から再生しない）。結果は rebuild と同じ。卓の設定が変わった・途中の手が変わった・承認待ちのあるアンドゥ（あとからの承認で前の判定が変わる）のときは先頭から
   function replayer() {
     let key = null, seen = [], core = null, last = null;
@@ -2071,6 +2076,6 @@
 
   G.metaCompat = (m) => (m && m.preAll === undefined ? Object.assign({}, m, { preAll: 0 }) : m); // 2026-11-30：画面で作る卓の meta には preAll: 1 が入る。無い保存（前の版）は前の決まり（収入時の選択は本人の手番の頭）で再生する。テスト・計測のスクリプトは meta に無くても新しい決まり
   Object.assign(G, { boonText, boonOrganOpts, BOON_CARD, boonCardText, boonEP, starTopGems, BOON_TRACKS, boonTrackName, boonItemText, boonMultiLeft, starProsN, starGemN, starFollowOk }); // O-190 開拓の報酬
-  Object.assign(G, { replayer, flipNo, formOk, burstSeqs, recurOpts, prayReady, prayCan, prayCost }); // O-227（T71）
+  Object.assign(G, { timeline, replayer, flipNo, formOk, burstSeqs, recurOpts, prayReady, prayCan, prayCost }); // O-227（T71）
   Object.assign(G, { trialFixText, usedMsg, isBasic, organCountX, startRound, mimicCostE: (p) => !p || !p.mimic || p.mimic === 'free' ? 0 : sc(p, parseInt(String(p.mimic).slice(1), 10) || 3), coopCost, oracleCard, nnLins, nySteps, ngCost, dvPerm, can3, multiTop, multiPlan, altarHalfCost, toLinCost, breedHalfCost, breedTribCost, breedTribJp, breedTribMax, breedTribP, noLateTxt, starOn, starLvText, starTop, starJumpLv, starJumpCost, starJumpOpts, starCardName, starCost, starCostText, starGem, starFirstDef, starFirstGem, starIsFirst, starProsOk, starPlan, prosRoom, breedLeft, lateFee, STAR_MAX, trialKey, trialCost, trialGem, trialDone, trialCount, altarCount, altarCost, altarNextVg, altarAdj, ALTAR_KEYS, ALTAR_JP, advanceTrack, gateCount, traitCountC, traitCountI, intelCnt6, slotAmt, incomeNow, lineageCount, cxDisc, restoreE, ampE, lineageDone, altFuelP, traitText, stepCostDouble, stepCostTriple, tribVg, tribReal, tribOutText, nrTwoLeft, breedMaxN, tribLimitText, ampOk, ampTargetText, tribOpenRound: (st) => (RS(st).tribute || {}).openRound || 6, tribSlots, sc, txt, coefB, coefC, mimicOptions, gSlotCost, traitPool, traitPoolView, traitSortView, baseTraitCost, armTraitOptions, speciesInfo, handSize, slotText, slotTip, previewGain, gainText, trackRewardText, gateLabel, gateShort, gateNote, applyEntry, rebuild, tryApply, trialBase, tryFrom, surelyIllegal, flSwapMax, reachedMilestones, newGame, chooseSpecies, chooseStartTrait, draftCards, finishSetup, apply, undo, undoRound, score, realGems, coef, virtualGems, stepCost, lv6CostText, lv6Preview, lv6PayDef, organCost, traitCost, massCost, breedCost, gemsetPrice, pbCost, pbGain, pbBase, pbAdd, mmMax, mmGainOf, flippable, mutOpts, massRet, mmForm, retForm, scanCandidates, income, availability, slotUsedBy, bypassable, coopBypassable, gateReq, autoLv, summaryRow, comboNames, organ, trait, lineageCount, cur, P, clone });
 })((typeof window !== 'undefined' ? window : globalThis).G1 = (typeof window !== 'undefined' ? window : globalThis).G1 || {});

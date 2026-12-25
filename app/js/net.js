@@ -3,11 +3,12 @@
    rooms/{code}/meta   : { seed, mode, slots('v7'|'m4'), rules('v1'|'t1'), ext('none'|'x1'), undoMode, players:[{name,passive}], createdAt }
    rooms/{code}/seats  : { "0": {uid,name}, ... }   座席→端末
    rooms/{code}/entries: push({ ...entry, uid, ts })
-   rooms/{code}/presence: { 接続ごとのキー: { uid, v } }  今つながっている端末（切れるとサーバが消す）
+   rooms/{code}/presence: { 接続ごとのキー: { uid, v, away } }  今つながっている端末（切れるとサーバが消す）。away＝画面を見ていない
+   rooms/{code}/hook    : Discord のウェブフックの URL（番の知らせ。meta に入れない＝保存(JSON)に出ない）
    設定は js/config.js（window.G1_FIREBASE）。未設定ならオンライン機能は無効。 */
 (function (G) {
   'use strict';
-  const Net = { ready: false, uid: null, room: null, code: null, meta: null, seats: {}, entries: [], presence: {}, connected: null, gone: false, onChange: null };
+  const Net = { ready: false, uid: null, room: null, code: null, meta: null, seats: {}, entries: [], presence: {}, hook: null, connected: null, gone: false, onChange: null };
   const replay = G.replayer(); // 届いた手だけを足して再生する
   try { Net.uid = localStorage.getItem('g01_uid'); if (!Net.uid) { Net.uid = 'u' + Math.random().toString(36).slice(2, 10); localStorage.setItem('g01_uid', Net.uid); } } catch (e) { Net.uid = 'u' + Math.random().toString(36).slice(2, 10); }
 
@@ -44,7 +45,7 @@
   async function nextRoom(seed) {
     const old = Net.db.ref('rooms/' + Net.code + '/meta/next'), had = await old.get(); if (had.exists()) return join(had.val());
     const m = Object.assign({}, Net.meta, { seed }); ['next', 'createdAt', 'startedAt', 'host'].forEach(k => delete m[k]);
-    const code = await makeRoom(m, Net.seats), r = await old.transaction(c => c || code), to = r.snapshot.val() || code;
+    const code = await makeRoom(m, Net.seats), _h = Net.hook && await Net.db.ref('rooms/' + code + '/hook').set(Net.hook), r = await old.transaction(c => c || code), to = r.snapshot.val() || code;
     if (to !== code) Net.db.ref('rooms/' + code).remove().catch(() => { });
     return join(to);
   }
@@ -53,26 +54,32 @@
     code = String(code || '').toUpperCase().trim(); if (!/^[A-Z0-9]{1,12}$/.test(code)) throw new Error('ルームコードを入力してください');
     const snap = await Net.db.ref('rooms/' + code + '/meta').get(); if (!snap.exists()) throw new Error('そのルームは存在しません');
     leave();
-    Net.code = code; Net.meta = snap.val(); Net.seats = {}; Net.entries = []; Net.presence = {}; Net.connected = null; Net.gone = false;
+    Net.code = code; Net.meta = snap.val(); Net.seats = {}; Net.entries = []; Net.presence = {}; Net.hook = null; Net.connected = null; Net.gone = false;
     const on = (r, f, kind) => { r.on('value', s => { if (Net.code !== code) return; f(s); fire(kind); }); return r; }; // kind＝'live' は席と接続（画面の描き直しだけ・まとめてよい）
     Net._refs = [
       on(ref('meta'), s => { const m = s.val(); if (m) Net.meta = m; else Net.gone = true; }), // 消されたルーム＝gone（画面が入口へ戻す）
       on(ref('seats'), s => { Net.seats = s.val() || {}; }, 'live'),
       on(ref('entries'), s => { const v = s.val() || {}; Net.entries = Object.keys(v).sort().map(k => Object.assign({ id: k }, v[k])); }, 'entries'),
       on(ref('presence'), s => { Net.presence = s.val() || {}; }, 'live'),
+      on(ref('hook'), s => { Net.hook = s.val() || null; }, 'live'),
       on(Net.db.ref('.info/connected'), s => { const c = s.val() === true; if (c) enter(); else if (Net.connected === null) return; Net.connected = c; }, 'live'),
     ];
     try { localStorage.setItem('g01_room', code); } catch (e) { }
     return code;
   }
   // つながるたびに自分の接続を 1 件書く。切れたらサーバが消す
-  function enter() { try { const me = ref('presence').push(); me.onDisconnect().remove(); me.set({ uid: Net.uid, v: G.VERSION || '' }).catch(() => { }); Net._me = me; } catch (e) { Net._me = null; } }
+  function enter() { try { const me = ref('presence').push(); me.onDisconnect().remove(); me.set({ uid: Net.uid, v: G.VERSION || '', ...(document.hidden ? { away: true } : {}) }).catch(() => { }); Net._me = me; } catch (e) { Net._me = null; } }
+  document.addEventListener('visibilitychange', () => { if (Net._me && Net.connected) Net._me.update({ away: document.hidden ? true : null }).catch(() => { }); });
   function leave() {
     (Net._refs || []).forEach(r => r.off()); Net._refs = null;
     if (Net._me) { try { Net._me.onDisconnect().cancel(); Net._me.remove().catch(() => { }); } catch (e) { } Net._me = null; }
     Net.code = null;
   }
   const isHere = (uid) => Object.values(Net.presence || {}).some(v => v && v.uid === uid); // その端末が今つながっているか
+  const isWatching = (uid) => Object.values(Net.presence || {}).some(v => v && v.uid === uid && !v.away); // その人が今この卓の画面を見ているか
+  async function setHook(url) { await ref('hook').set(url || null); }
+  // 席を AI に任せる・戻す（席の持ち主はそのまま残る）
+  async function setBot(i, on) { await ref('meta/bots').transaction(c => { const L = Object.values(c || {}).filter(x => x !== i); if (on) L.push(i); return L.sort((a, b) => a - b); }); }
   // AI を動かす接続を 1 つに決める：作った人の端末（窓が 2 つなら先の 1 つ）→ いなければ席に着いている人 → 見ているだけの人。'own'＝自分が作った人・'sub'＝代わり・null＝動かさない
   function botRole() {
     const P = Net.presence || {}, me = Net._me && Net._me.key, host = Net.meta && Net.meta.host; if (!me || !P[me]) return host === Net.uid ? 'own' : null;
@@ -91,11 +98,14 @@
   }
   Net.deleteRoom = deleteRoom;
   function fire(kind) { if (Net.onChange) Net.onChange(kind); }
-  async function claimSeat(i, name) {
-    const r = await ref('seats/' + i).transaction(cur => cur && cur.uid !== Net.uid ? undefined : { uid: Net.uid, name: name || '' }); // O-50：未入力は空（表示は P1〜P4）。2 人が同時に押しても先の 1 人だけ
+  const seatRec = (name, did) => Object.assign({ uid: Net.uid, name: name || '' }, did ? { did } : {}); // did＝Discord のユーザー ID（番の知らせで呼ぶ）
+  async function claimSeat(i, name, did) {
+    const r = await ref('seats/' + i).transaction(cur => cur && cur.uid !== Net.uid ? undefined : seatRec(name, did)); // O-50：未入力は空（表示は P1〜P4）。2 人が同時に押しても先の 1 人だけ
     if (!r.committed) throw new Error('その席は使用中です');
   }
   async function setSeatName(i, name) { const cur = Net.seats[i]; if (cur && cur.uid === Net.uid) await ref('seats/' + i + '/name').set(name || ''); } // O-50：あとから名前を変える
+  async function freeSeat(i) { await ref('seats/' + i).remove(); await setBot(i, false); } // AI に任せたまま戻らない人の席を空ける（ほかの人が座れる）
+  async function setSeatDid(i, did) { const cur = Net.seats[i]; if (cur && cur.uid === Net.uid) await ref('seats/' + i + '/did').set(did || null); }
   async function releaseSeat(i) { const cur = Net.seats[i]; if (cur && cur.uid === Net.uid) await ref('seats/' + i).remove(); }
   function mySeats() { return Object.entries(Net.seats || {}).filter(([, v]) => v && v.uid === Net.uid).map(([k]) => +k); }
   function seatUids() { return Array.from(new Set(Object.values(Net.seats || {}).filter(Boolean).map(v => v.uid))); }
@@ -107,12 +117,12 @@
   function oksFor(entryId) { return Net.entries.filter(e => e.type === 'undoOk' && e.target === entryId).map(e => e.uid); }
   function otherUids(uid) { return seatUids().filter(u => u !== uid); }
   // O-50：席の名前（着席した人が入れた名前）を各席の表示名に。AI の席と未入力は meta のまま（P1〜P4）
-  function metaNamed() { const m = Net.meta; if (!m || !Array.isArray(m.players)) return m; const bots = m.bots || []; return Object.assign({}, m, { players: m.players.map((p, i) => { const s = Net.seats && Net.seats[i]; return s && s.name && !bots.includes(i) ? Object.assign({}, p, { name: s.name }) : p; }) }); }
+  function metaNamed() { const m = Net.meta; if (!m || !Array.isArray(m.players)) return m; return Object.assign({}, m, { players: m.players.map((p, i) => { const s = Net.seats && Net.seats[i]; return s && s.name ? Object.assign({}, p, { name: s.name }) : p; }) }); }
   function rebuild() {
     if (!Net.meta) return null;
     return replay(G.metaCompat(metaNamed()), Net.entries, { otherUids, oks: oksFor }); // 2026-11-30：preAll の無いルーム（前の版で作った卓）は前の決まりで再生
   }
 
-  Object.assign(Net, { init, load, configured, createRoom, join, leave, claimSeat, setSeatName, metaNamed, releaseSeat, mySeats, seatUids, push, setMeta, rebuild, oksFor, otherUids, isHere, botRole, newerVer, nextRoom, uploadGame });
+  Object.assign(Net, { init, load, configured, createRoom, join, leave, claimSeat, setSeatName, metaNamed, releaseSeat, mySeats, seatUids, push, setMeta, rebuild, oksFor, otherUids, isHere, isWatching, setHook, setBot, setSeatDid, freeSeat, botRole, newerVer, nextRoom, uploadGame });
   G.Net = Net;
 })(window.G1);
